@@ -10,7 +10,7 @@
       <a class="property-title" data-property-preview href="{{ url_for('listing_detail', listing_id=item['id']) }}">{{ item['title'] }}</a>
       {% if item['rating_count'] %}<div class="listing-rating" aria-label="Rated {{ item['rating_average'] }} out of 5"><span class="rating-star" aria-hidden="true">★</span>{{ item['rating_average'] }} <span class="muted small">({{ item['rating_count'] }})</span></div>{% endif %}
       <div class="property-location">{{ item['location_name'] }}</div>
-      <div class="property-tags">{% if item['property_verified'] %}<span class="verified-tag">Property checked</span>{% endif %}{% if item['bedrooms'] %}<span>{{ item['bedrooms'] }} bed</span>{% endif %}{% if item['bathrooms'] %}<span>{{ item['bathrooms'] }} bath</span>{% endif %}{% if item['floor_area'] %}<span>{{ item['floor_area'] }}</span>{% endif %}</div>
+      <div class="property-tags">{% if item['listing_origin'] == 'authorized_import' and item['property_verified'] %}<span class="verified-tag imported-verified">PataMahali checked</span>{% elif item['property_verified'] %}<span class="verified-tag">Property checked</span>{% endif %}{% if item['bedrooms'] %}<span>{{ item['bedrooms'] }} bed</span>{% endif %}{% if item['bathrooms'] %}<span>{{ item['bathrooms'] }} bath</span>{% endif %}{% if item['floor_area'] %}<span>{{ item['floor_area'] }}</span>{% endif %}</div>
       <div class="card-footer"><span class="muted small">{{ item['property_type'] }}</span><a class="text-link" data-property-preview href="{{ url_for('listing_detail', listing_id=item['id']) }}">View place <span aria-hidden="true">→</span></a></div>
     </div>
   </div>

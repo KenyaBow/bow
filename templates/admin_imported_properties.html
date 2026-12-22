@@ -1,0 +1,78 @@
+{% extends 'admin_base.html' %}
+{% set page_title = 'Imported properties' %}
+{% block admin_content %}
+<section class="admin-import-intro">
+  <div><span class="eyebrow">Property sourcing desk</span><h2>Build useful inventory without fake listings.</h2><p>Bring in owner-authorised or licensed property records in batches. The source evidence stays private; photographs are saved to this site's storage; public pages and enquiries stay on PataMahali.</p></div>
+  <a class="button button-outline" href="{{ url_for('admin_import_template') }}">Download CSV template</a>
+</section>
+<div class="admin-stats-grid three-stats import-stats">
+  <div class="admin-stat"><span class="admin-stat-icon">▤</span><div><small>Imported records</small><strong>{{ summary.total }}</strong></div></div>
+  <div class="admin-stat"><span class="admin-stat-icon">◷</span><div><small>Awaiting review</small><strong>{{ summary.pending }}</strong></div></div>
+  <div class="admin-stat"><span class="admin-stat-icon">✓</span><div><small>Live & recently checked</small><strong>{{ summary.published }}</strong></div></div>
+</div>
+<section class="admin-panel import-rules-panel">
+  <div class="admin-panel-head"><div><h2>Import an authorised batch</h2><p>Maximum 250 properties per upload. CSV describes the homes; ZIP contains the matching local photos.</p></div><span class="status-pill status-pending">Private until reviewed</span></div>
+  <div class="import-safety-note"><strong>Permission and accuracy matter.</strong> Only import properties when the owner/authorised agent has permitted republication of the advert details and photographs, or the feed licence explicitly permits it. Do not use copied competitor photos, guessed prices or unconfirmed availability. No source URL is published to visitors.</div>
+  <form method="post" enctype="multipart/form-data" class="admin-import-form">
+    {{ csrf_field() }}
+    <label>Property inventory CSV<input type="file" name="properties_csv" accept=".csv,text/csv" required><small class="field-help">Use the downloadable template. CSV must be UTF-8.</small></label>
+    <label>Property photo archive (.zip)<input type="file" name="images_zip" accept=".zip,application/zip" required><small class="field-help">Photo names in the CSV must exactly match filenames inside this ZIP. JPG, PNG and WebP are converted into local WebP files.</small></label>
+    <label class="import-attestation"><input type="checkbox" name="rights_confirmed" value="yes" required><span>I have permission or a licence to republish every imported property's details and photos, and I have recorded the permission basis in each CSV row.</span></label>
+    <label class="import-attestation"><input type="checkbox" name="availability_confirmed" value="yes" required><span>I have checked each property's current availability and confirmed the named contact is authorised to handle enquiries. I understand the admin must still verify each record before publication.</span></label>
+    <div class="admin-save-row"><span class="muted small">Imported records are not public automatically. They receive no blue badge until separately checked.</span><button class="button button-primary" type="submit">Import to private review queue</button></div>
+  </form>
+</section>
+<section class="admin-panel import-format-panel">
+  <div class="admin-panel-head"><div><h2>How the CSV works</h2><p>Separate multiple photo filenames with a vertical bar (<code>|</code>).</p></div></div>
+  <div class="import-format-grid">
+    <div><strong>Required per property</strong><p>category, property_type, title, price_amount, price_period, county, constituency, local_area, contact_name, contact_phone, source_name, permission_basis, image_filenames.</p></div>
+    <div><strong>Recommended for useful enquiries</strong><p>Description, bedrooms, bathrooms, deposit, nearby landmarks, amenities, contact email and map coordinates (latitude and longitude together).</p></div>
+    <div><strong>Keep source evidence private</strong><p>Use source_name and source_reference for the licensed agency/feed name and private permission reference. Do not put a competitor page URL in public descriptions or public listing fields.</p></div>
+  </div>
+  <p class="small muted">For residential rentals, prioritise actual asking prices around KSh 3,000–25,000 where available. Do not alter real prices just to fit the target range.</p>
+</section>
+<section class="admin-panel imported-review-list">
+  <div class="admin-panel-head"><div><h2>Imported property records</h2><p>{{ items|length }} most recent records. Each property is reviewed separately.</p></div><span class="muted small">{{ summary.taken }} taken / reported</span></div>
+  {% for item in items %}
+  <article class="imported-record">
+    <div class="imported-record-main">
+      <div class="imported-record-heading"><div><span class="eyebrow">{{ item['category']|replace('_',' ')|title }} · #{{ item['id'] }}</span><h3>{{ item['title'] }}</h3><p>{{ item['location_name'] }} · {{ item['property_type'] }}</p></div><div class="imported-record-price"><strong>{{ money(item['price_amount']) }}</strong><small>{{ item['price_period'] }}</small></div></div>
+      {% set imgs = listing_images(item) %}<div class="imported-photo-strip">{% for filename in imgs %}<img src="{{ url_for('listing_media',filename=filename) }}" alt="Private imported review photo for {{ item['title'] }}">{% endfor %}</div>
+      <div class="imported-record-meta"><span>Source: <strong>{{ item['source_name'] }}</strong></span><span>Source reference: {{ item['source_reference'] or 'Not supplied' }}</span><span>Permission basis: {{ item['permission_basis'] }}</span><span>Contact: <strong>{{ item['contact_name'] }}</strong> · {{ item['contact_phone'] }}</span><span>Added {{ item['posted_at'][:10] }}</span></div>
+      <div class="review-badges"><span class="status-pill status-{{ item['status'] }}">{{ item['status']|replace('_',' ')|title }}</span><span class="status-pill status-{{ item['approval_status'] }}">{{ item['approval_status']|title }}</span>{% if item['property_verified'] %}<span class="verified-tag imported-verified">PataMahali checked</span>{% else %}<span class="status-pill status-pending">Not verified</span>{% endif %}</div>
+      {% if item['description'] %}<p class="review-description">{{ item['description'] }}</p>{% endif %}
+    </div>
+    <div class="imported-record-actions">
+      {% if item['status']=='pending' and not item['property_verified'] %}
+      <form method="post" action="{{ url_for('admin_verify_imported_property',listing_id=item['id']) }}">
+        {{ csrf_field() }}
+        <label class="review-attestation"><input type="checkbox" name="rights_check" value="yes" required><span>I checked the permission evidence and can lawfully reuse these details and photos.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="availability_check" value="yes" required><span>I contacted the named source and confirmed the home is still available.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="authority_check" value="yes" required><span>I confirmed the contact is the owner or an authorised agent.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="location_check" value="yes" required><span>I checked the property exists in the stated area and the photos represent it.</span></label>
+        <button class="button button-primary button-wide" type="submit">Verify & publish with blue badge</button>
+      </form>
+      {% else %}
+      {% if item['status']=='available' and item['approval_status']=='approved' and item['property_verified'] and item['last_confirmed_at'] >= fresh_cutoff %}
+        <span class="verified-tag imported-verified">Published · PataMahali checked</span>
+        <p class="small muted">Public listing remains visible until its current availability check expires.</p>
+      {% elif item['status']=='available' %}
+        <span class="status-pill status-pending">Hidden · availability check expired</span>
+        <p class="small muted">This listing is no longer shown in public search until it is reconfirmed.</p>
+      {% else %}<span class="muted small">Not currently public. Recheck before returning it to search.</span>{% endif %}
+      <form method="post" action="{{ url_for('admin_verify_imported_property',listing_id=item['id']) }}">
+        {{ csrf_field() }}
+        <label class="review-attestation"><input type="checkbox" name="rights_check" value="yes" required><span>I checked that reuse permission is still valid.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="availability_check" value="yes" required><span>I contacted the named source and reconfirmed the home is available now.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="authority_check" value="yes" required><span>I reconfirmed the contact is the owner or an authorised agent.</span></label>
+        <label class="review-attestation"><input type="checkbox" name="location_check" value="yes" required><span>I rechecked the exact location and that the photos represent the property.</span></label>
+        <button class="button button-primary button-wide" type="submit">Reconfirm & extend public listing</button>
+      </form>
+      {% if item['status']=='available' %}<form method="post" action="{{ url_for('admin_listing_action',listing_id=item['id']) }}">{{ csrf_field() }}<input type="hidden" name="action" value="mark_taken"><button class="button button-outline button-wide" type="submit">Mark as taken</button></form>{% endif %}
+      {% endif %}
+      <a class="button button-small button-outline" href="{{ url_for('admin_edit_listing',listing_id=item['id']) }}">Edit record</a>
+    </div>
+  </article>
+  {% else %}<div class="empty-state"><h3>No imported properties yet</h3><p>Use the authorised CSV and photo import above to create the first private review batch.</p></div>{% endfor %}
+</section>
+{% endblock %}

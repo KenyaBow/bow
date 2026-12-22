@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import math
+import csv
+import io
+import zipfile
 import os
 import secrets
 import shutil
@@ -219,6 +222,17 @@ CREATE TABLE IF NOT EXISTS listings (
     updated_at TEXT NOT NULL,
     last_confirmed_at TEXT NOT NULL DEFAULT '',
     views INTEGER NOT NULL DEFAULT 0,
+    listing_origin TEXT NOT NULL DEFAULT 'partner',
+    source_name TEXT NOT NULL DEFAULT '',
+    source_reference TEXT NOT NULL DEFAULT '',
+    permission_basis TEXT NOT NULL DEFAULT '',
+    rights_confirmed INTEGER NOT NULL DEFAULT 0,
+    authority_checked INTEGER NOT NULL DEFAULT 0,
+    location_checked INTEGER NOT NULL DEFAULT 0,
+    source_checked_at TEXT NOT NULL DEFAULT '',
+    contact_name TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT NOT NULL DEFAULT '',
+    contact_email TEXT NOT NULL DEFAULT '',
     FOREIGN KEY(owner_id) REFERENCES users(id)
 );
 CREATE TABLE IF NOT EXISTS interests (
@@ -370,6 +384,17 @@ def init_db() -> None:
                 "local_area": "TEXT NOT NULL DEFAULT ''",
                 "external_url": "TEXT NOT NULL DEFAULT ''",
                 "boost_tier": "TEXT NOT NULL DEFAULT ''",
+                "listing_origin": "TEXT NOT NULL DEFAULT 'partner'",
+                "source_name": "TEXT NOT NULL DEFAULT ''",
+                "source_reference": "TEXT NOT NULL DEFAULT ''",
+                "permission_basis": "TEXT NOT NULL DEFAULT ''",
+                "rights_confirmed": "INTEGER NOT NULL DEFAULT 0",
+                "authority_checked": "INTEGER NOT NULL DEFAULT 0",
+                "location_checked": "INTEGER NOT NULL DEFAULT 0",
+                "source_checked_at": "TEXT NOT NULL DEFAULT ''",
+                "contact_name": "TEXT NOT NULL DEFAULT ''",
+                "contact_phone": "TEXT NOT NULL DEFAULT ''",
+                "contact_email": "TEXT NOT NULL DEFAULT ''",
             },
             "visitor_sessions": {
                 "visit_count": "INTEGER NOT NULL DEFAULT 1",
@@ -385,11 +410,9 @@ def init_db() -> None:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
         for key, value in DEFAULT_SETTINGS.items():
             conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, str(value)))
-        # Migrate away from the old third-party property discovery feed. These records
-        # contained external source URLs, remote image URLs and copied indicative prices.
-        conn.execute("DELETE FROM market_discoveries")
+        # Legacy discovery records are retained for audit/history but are not shown publicly.
+        # The new authorised-import workflow stores evidence and local copies on listings.
         conn.execute("UPDATE settings SET value='0' WHERE key='market_discoveries_enabled'")
-        # External-source discovery ads are intentionally not seeded or shown publicly.
         old_brand = conn.execute("SELECT value FROM settings WHERE key='brand_primary'").fetchone()
         if old_brand and old_brand[0].strip().lower() in {"#176b4d", "#223a63", "#283a62", "#303030"}:
             conn.execute("UPDATE settings SET value='#102641' WHERE key='brand_primary'")
@@ -698,13 +721,30 @@ def freshness_threshold() -> str:
     return (datetime.now(timezone.utc) - timedelta(days=days)).replace(microsecond=0).isoformat()
 
 
+def listing_payment_cleared(row) -> bool:
+    """Accept paid partner listings or zero-fee authorised imports that passed review."""
+    if row["payment_status"] == "paid":
+        return True
+    try:
+        keys = set(row.keys())
+    except Exception:
+        keys = set()
+    return bool(
+        row["payment_status"] == "waived"
+        and "listing_origin" in keys and row["listing_origin"] == "authorized_import"
+        and "rights_confirmed" in keys and row["rights_confirmed"]
+        and "authority_checked" in keys and row["authority_checked"]
+        and "location_checked" in keys and row["location_checked"]
+    )
+
+
 def is_public_listing(row) -> bool:
     if not row:
         return False
     owner = get_db().execute("SELECT verified,suspended FROM users WHERE id=?", (row["owner_id"],)).fetchone()
     confirmed = row["last_confirmed_at"] if "last_confirmed_at" in row.keys() else ""
     fresh = bool(confirmed and confirmed >= freshness_threshold())
-    return bool(owner and owner["verified"] and not owner["suspended"] and row["payment_status"] == "paid" and row["approval_status"] == "approved" and row["property_verified"] and row["status"] == "available" and fresh)
+    return bool(owner and owner["verified"] and not owner["suspended"] and listing_payment_cleared(row) and row["approval_status"] == "approved" and row["property_verified"] and row["status"] == "available" and fresh)
 
 
 def log_event(event_type: str, path: str, details: str = "") -> None:
@@ -736,6 +776,21 @@ def device_label(user_agent: str) -> str:
     return "Unknown"
 
 
+_AUTOMATED_UA_MARKERS = (
+    "bot", "crawler", "spider", "slurp", "google-inspectiontool", "googleother",
+    "facebookexternalhit", "twitterbot", "linkedinbot", "whatsapp", "telegrambot",
+    "applebot", "gptbot", "oai-searchbot", "chatgpt-user", "perplexitybot",
+    "claudebot", "bytespider", "petalbot", "semrushbot", "ahrefsbot", "mj12bot",
+    "curl/", "wget/", "python-requests", "httpx/", "scrapy",
+)
+
+
+def is_known_crawler(user_agent: str) -> bool:
+    """Recognise common crawler and scripted-client user agents for traffic reporting only."""
+    ua = (user_agent or "").casefold()
+    return bool(ua and any(marker in ua for marker in _AUTOMATED_UA_MARKERS))
+
+
 @app.after_request
 def record_page_view(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -755,7 +810,8 @@ def record_page_view(response):
             existing = get_db().execute("SELECT * FROM visitor_sessions WHERE visitor_key=?", (visitor_key,)).fetchone()
             role = "administrator" if user and user["role"] == "admin" else (
                 "partner" if user and user["role"] in {"owner", "agent", "host", "business"} else
-                "house seeker" if user and user["role"] == "seeker" else "visitor"
+                "house seeker" if user and user["role"] == "seeker" else
+                "crawler" if is_known_crawler(request.headers.get("User-Agent", "")) else "visitor"
             )
             referrer = ""
             if request.referrer:
@@ -857,10 +913,15 @@ def inject_globals():
         "category_meta": CATEGORY_META,
         "public_categories": enabled_categories,
         "money": money,
+        "normalize_visitor_phone": normalize_visitor_phone,
         "admin_root": ADMIN_ROOT,
         "current_year": datetime.now().year,
         "current_date": datetime.now(timezone.utc).date().isoformat(),
-        "storage_warning": bool(os.environ.get("RENDER_SERVICE_ID") or os.environ.get("RENDER")) and DATA_DIR.resolve() == (BASE_DIR / "instance").resolve(),
+        # A writable /var/data directory is not proof of persistence; Render must
+        # actually mount the attached disk at this path.
+        "storage_warning": bool(os.environ.get("RENDER_SERVICE_ID") or os.environ.get("RENDER")) and not (
+            DATA_DIR.resolve() == Path("/var/data").resolve() and DATA_DIR.is_dir() and os.path.ismount(DATA_DIR)
+        ),
         "place_selector_data": selector_data(),
         "slugify": slugify,
     }
@@ -917,7 +978,8 @@ def public_listings(where: str = "", params: tuple = (), limit: int = 100):
                (SELECT ROUND(AVG(r.stars),1) FROM ratings r WHERE r.listing_id=l.id) AS rating_average,
                (SELECT COUNT(*) FROM ratings r WHERE r.listing_id=l.id) AS rating_count
         FROM listings l JOIN users u ON u.id=l.owner_id
-        WHERE l.status='available' AND l.approval_status='approved' AND l.payment_status='paid'
+        WHERE l.status='available' AND l.approval_status='approved'
+          AND (l.payment_status='paid' OR (l.payment_status='waived' AND l.listing_origin='authorized_import' AND l.rights_confirmed=1 AND l.authority_checked=1 AND l.location_checked=1))
           AND l.property_verified=1 AND u.verified=1 AND u.suspended=0
     """
     if where:
@@ -1310,7 +1372,7 @@ def place_area_page(county_slug: str, area_slug: str):
 
 @app.route("/listing/<int:listing_id>")
 def listing_detail(listing_id: int):
-    row = get_db().execute("SELECT l.*,u.full_name AS partner_name,u.business_name,u.role AS partner_role,u.phone AS partner_phone,u.email AS partner_email,u.contact_preference AS contact_preference,u.website_url AS website_url,u.social_url AS social_url,u.verified AS partner_verified FROM listings l JOIN users u ON l.owner_id=u.id WHERE l.id=?", (listing_id,)).fetchone()
+    row = get_db().execute("SELECT l.*,u.full_name AS partner_name,u.business_name,u.role AS partner_role,CASE WHEN l.listing_origin='authorized_import' THEN l.contact_phone ELSE u.phone END AS partner_phone,CASE WHEN l.listing_origin='authorized_import' THEN l.contact_email ELSE u.email END AS partner_email,CASE WHEN l.listing_origin='authorized_import' THEN 'whatsapp' ELSE u.contact_preference END AS contact_preference,u.website_url AS website_url,u.social_url AS social_url,u.verified AS partner_verified FROM listings l JOIN users u ON l.owner_id=u.id WHERE l.id=?", (listing_id,)).fetchone()
     if not row or not is_public_listing(row):
         abort(404)
     get_db().execute("UPDATE listings SET views=views+1 WHERE id=?", (listing_id,))
@@ -1885,14 +1947,14 @@ def admin_dashboard():
     day_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     stats = {
         "listings": conn.execute("SELECT COUNT(*) FROM listings").fetchone()[0],
-        "published": conn.execute("SELECT COUNT(*) FROM listings WHERE status='available' AND approval_status='approved' AND payment_status='paid' AND property_verified=1").fetchone()[0],
+        "published": conn.execute("SELECT COUNT(*) FROM listings l JOIN users u ON u.id=l.owner_id WHERE l.status='available' AND l.approval_status='approved' AND (l.payment_status='paid' OR (l.payment_status='waived' AND l.listing_origin='authorized_import' AND l.rights_confirmed=1 AND l.authority_checked=1 AND l.location_checked=1)) AND l.property_verified=1 AND u.verified=1 AND u.suspended=0 AND l.last_confirmed_at>=?", (freshness_threshold(),)).fetchone()[0],
         "pending_payment": conn.execute("SELECT COUNT(*) FROM listings WHERE payment_status IN ('pending','submitted')").fetchone()[0],
         "pending_review": conn.execute("SELECT COUNT(*) FROM listings WHERE payment_status='paid' AND approval_status='pending'").fetchone()[0],
         "partners": conn.execute("SELECT COUNT(*) FROM users WHERE role IN ('owner','agent','host','business')").fetchone()[0],
         "partners_pending": conn.execute("SELECT COUNT(*) FROM users WHERE role IN ('owner','agent','host','business') AND verified=0 AND suspended=0").fetchone()[0],
         "interests": conn.execute("SELECT COUNT(*) FROM interests").fetchone()[0],
         "reports": conn.execute("SELECT COUNT(*) FROM reports WHERE status='open'").fetchone()[0],
-        "visitors_today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details != 'administrator' AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
+        "visitors_today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
     }
     listings = conn.execute("SELECT l.*,u.full_name AS partner_name,u.business_name FROM listings l JOIN users u ON u.id=l.owner_id ORDER BY l.posted_at DESC LIMIT 8").fetchall()
     latest_events = conn.execute("SELECT * FROM visitor_events ORDER BY id DESC LIMIT 10").fetchall()
@@ -1902,14 +1964,222 @@ def admin_dashboard():
 @app.route("/manage-admin/discoveries", methods=["GET", "POST"])
 @admin_required
 def admin_market_discoveries():
-    flash("External property-feed cards are disabled. Public listings now come only from owner/agent submissions approved by the site administrator.", "info")
-    return redirect(url_for("admin_listings"))
+    return redirect(url_for("admin_imported_properties"))
 
 
 @app.post("/manage-admin/discoveries/<int:item_id>/delete")
 @admin_required
 def admin_market_discovery_delete(item_id):
-    return redirect(url_for("admin_listings"))
+    return redirect(url_for("admin_imported_properties"))
+
+
+def _save_import_image(raw: bytes, original_name: str) -> str:
+    """Decode and re-encode an authorised local import photo; never retain remote URLs."""
+    ext = Path(original_name).suffix.lower().lstrip(".")
+    if ext not in ALLOWED_IMAGE_EXTENSIONS or not raw or len(raw) > MAX_FILE_BYTES:
+        raise ValueError(f"Unsupported or oversized image: {original_name}")
+    try:
+        with Image.open(io.BytesIO(raw)) as probe:
+            probe.verify()
+        with Image.open(io.BytesIO(raw)) as opened:
+            image = ImageOps.exif_transpose(opened).convert("RGB")
+            image.thumbnail((1800, 1600), Image.Resampling.LANCZOS)
+            filename = f"{uuid.uuid4().hex}.webp"
+            image.save(LISTING_UPLOAD_DIR / filename, format="WEBP", quality=86, method=5)
+            image.close()
+        return filename
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise ValueError(f"{original_name} is not a valid JPG, PNG or WebP image.") from exc
+
+
+@app.route("/manage-admin/imported-properties", methods=["GET", "POST"])
+@admin_required
+def admin_imported_properties():
+    if request.method == "POST":
+        csv_file = request.files.get("properties_csv")
+        image_zip = request.files.get("images_zip")
+        if not csv_file or not csv_file.filename or not image_zip or not image_zip.filename:
+            flash("Choose both the CSV inventory file and the ZIP containing its authorised property photos.", "error")
+            return redirect(url_for("admin_imported_properties"))
+        if request.form.get("rights_confirmed") != "yes" or request.form.get("availability_confirmed") != "yes":
+            flash("Confirm that you have permission to reuse every listing/photo and that availability and the named contact were checked before importing.", "error")
+            return redirect(url_for("admin_imported_properties"))
+        csv_name = secure_filename(csv_file.filename).lower()
+        zip_name = secure_filename(image_zip.filename).lower()
+        if not csv_name.endswith(".csv") or not zip_name.endswith(".zip"):
+            flash("The inventory must be a .csv file and the photo archive must be a .zip file.", "error")
+            return redirect(url_for("admin_imported_properties"))
+        csv_raw = csv_file.read(5 * 1024 * 1024 + 1)
+        zip_raw = image_zip.read(90 * 1024 * 1024 + 1)
+        if len(csv_raw) > 5 * 1024 * 1024 or len(zip_raw) > 90 * 1024 * 1024:
+            flash("CSV maximum is 5 MB and photo ZIP maximum is 90 MB (the whole request must fit the server upload limit).", "error")
+            return redirect(url_for("admin_imported_properties"))
+        try:
+            archive = zipfile.ZipFile(io.BytesIO(zip_raw))
+            image_members = {}
+            total_uncompressed = 0
+            members = archive.infolist()
+            if len(members) > 3000:
+                raise ValueError("The photo ZIP contains too many files. Keep it to the images used by this batch.")
+            for info in members:
+                if info.is_dir():
+                    continue
+                if info.filename.startswith(("/", "\\")) or ".." in Path(info.filename).parts:
+                    raise ValueError("The ZIP contains an unsafe file path. Use a flat folder of image files.")
+                base = Path(info.filename).name
+                ext = Path(base).suffix.lower().lstrip(".")
+                if ext not in ALLOWED_IMAGE_EXTENSIONS:
+                    continue
+                if base in image_members:
+                    raise ValueError(f"Duplicate photo filename in ZIP: {base}")
+                total_uncompressed += info.file_size
+                if info.file_size > MAX_FILE_BYTES or total_uncompressed > 200 * 1024 * 1024:
+                    raise ValueError("The uncompressed photo archive is too large. Keep each photo under 12 MB and the total under 200 MB.")
+                image_members[base] = info.filename
+            if not image_members:
+                raise ValueError("The ZIP does not contain JPG, PNG or WebP photos.")
+            text_stream = io.StringIO(csv_raw.decode("utf-8-sig"))
+            reader = csv.DictReader(text_stream)
+            # Normalise header whitespace before DictReader creates each row dictionary.
+            reader.fieldnames = [h.strip() for h in (reader.fieldnames or [])]
+            required_headers = {"category", "property_type", "title", "price_amount", "price_period", "county", "constituency", "local_area", "contact_name", "contact_phone", "source_name", "permission_basis", "image_filenames"}
+            headers = set(reader.fieldnames)
+            missing = sorted(required_headers - headers)
+            if missing:
+                raise ValueError("CSV is missing required columns: " + ", ".join(missing))
+            prepared = []
+            for line_number, raw_row in enumerate(reader, start=2):
+                if len(prepared) >= 250:
+                    raise ValueError("A single batch is limited to 250 rows. Split larger inventories into multiple uploads.")
+                row = {str(k or "").strip(): str(v or "").strip() for k, v in raw_row.items()}
+                if not any(row.values()):
+                    continue
+                category = row.get("category", "")
+                if category not in CATEGORY_META:
+                    raise ValueError(f"Row {line_number}: unknown category '{category}'.")
+                property_type = row.get("property_type", "")[:120]
+                if not property_type or not row.get("title"):
+                    raise ValueError(f"Row {line_number}: title and property type are required.")
+                try:
+                    amount = float(row.get("price_amount", ""))
+                    deposit = float(row.get("deposit_amount", "") or 0)
+                    bedrooms = int(row.get("bedrooms", "") or 0) or None
+                    bathrooms = int(row.get("bathrooms", "") or 0) or None
+                    latitude = float(row["latitude"]) if row.get("latitude") else None
+                    longitude = float(row["longitude"]) if row.get("longitude") else None
+                    if amount <= 0 or deposit < 0 or (bedrooms is not None and bedrooms < 0) or (bathrooms is not None and bathrooms < 0) or (latitude is not None and not -90 <= latitude <= 90) or (longitude is not None and not -180 <= longitude <= 180):
+                        raise ValueError()
+                    if (latitude is None) != (longitude is None):
+                        raise ValueError()
+                except (TypeError, ValueError):
+                    raise ValueError(f"Row {line_number}: enter a positive price, valid deposit/room counts and either both map coordinates or neither.")
+                period = row.get("price_period", "per month")
+                if period not in PRICE_PERIODS:
+                    raise ValueError(f"Row {line_number}: invalid price period.")
+                location = build_listing_location(row)
+                if not location["county"] or not location["constituency"] or not (location["ward"] or location["local_area"]):
+                    raise ValueError(f"Row {line_number}: use a valid county, constituency and ward or local_area from the Kenya location list.")
+                contact_name = row.get("contact_name", "")[:120]
+                contact_phone = row.get("contact_phone", "")[:40]
+                source_name = row.get("source_name", "")[:120]
+                permission_basis = row.get("permission_basis", "")[:500]
+                filenames = [Path(x.strip()).name for x in row.get("image_filenames", "").replace(";", "|").split("|") if x.strip()]
+                if not contact_name or len(re.sub(r"\D", "", contact_phone)) < 9 or not source_name or not permission_basis:
+                    raise ValueError(f"Row {line_number}: named contact, valid phone, source name and permission_basis are required.")
+                if not filenames or len(filenames) > 8 or any(name not in image_members for name in filenames):
+                    raise ValueError(f"Row {line_number}: add 1–8 filenames that exactly match images in the ZIP.")
+                prepared.append({
+                    "category": category, "property_type": property_type, "title": row["title"][:180],
+                    "description": row.get("description", "")[:5000], "price_amount": amount, "price_period": period,
+                    "deposit_amount": deposit if deposit else None, "bedrooms": bedrooms, "bathrooms": bathrooms,
+                    "floor_area": row.get("floor_area", "")[:80], "amenities": row.get("amenities", "")[:1200],
+                    "water_quality": row.get("water_quality", "")[:180], "location": location,
+                    "landmarks": row.get("landmarks", "")[:1200], "latitude": latitude, "longitude": longitude,
+                    "property_condition": row.get("property_condition", "")[:120],
+                    "contact_name": contact_name, "contact_phone": contact_phone,
+                    "contact_email": row.get("contact_email", "")[:160], "source_name": source_name,
+                    "source_reference": row.get("source_reference", "")[:240],
+                    "permission_basis": permission_basis, "filenames": filenames,
+                })
+            if not prepared:
+                raise ValueError("The CSV contains no property rows.")
+            admin = get_current_user()
+            created_files = []
+            created_ids = []
+            get_db().execute("SAVEPOINT authorised_import_batch")
+            try:
+                for item in prepared:
+                    local_images = []
+                    for filename in item["filenames"]:
+                        local_name = _save_import_image(archive.read(image_members[filename]), filename)
+                        created_files.append(local_name)
+                        local_images.append(local_name)
+                    loc = item["location"]
+                    cur = get_db().execute("""INSERT INTO listings(
+                        owner_id,category,property_type,title,description,price_amount,price_period,deposit_amount,bedrooms,bathrooms,
+                        floor_area,amenities,water_quality,location_name,county,constituency,ward,local_area,landmarks,latitude,longitude,
+                        property_condition,images,status,approval_status,payment_status,payment_reference,fee_amount,property_verified,
+                        posted_at,updated_at,listing_origin,source_name,source_reference,permission_basis,rights_confirmed,
+                        source_checked_at,contact_name,contact_phone,contact_email
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending','pending','waived','AUTHORISED_IMPORT',0,0,?,?,'authorized_import',?,?,?,?,?,?,?,?)""", (
+                        admin["id"], item["category"], item["property_type"], item["title"], item["description"], item["price_amount"], item["price_period"], item["deposit_amount"], item["bedrooms"], item["bathrooms"],
+                        item["floor_area"], item["amenities"], item["water_quality"], loc["location_name"], loc["county"], loc["constituency"], loc["ward"], loc["local_area"], item["landmarks"], item["latitude"], item["longitude"],
+                        item["property_condition"], json.dumps(local_images), now_iso(), now_iso(), item["source_name"], item["source_reference"], item["permission_basis"], 1, now_iso(), item["contact_name"], item["contact_phone"], item["contact_email"]
+                    ))
+                    created_ids.append(cur.lastrowid)
+                get_db().execute("RELEASE SAVEPOINT authorised_import_batch")
+                audit("authorised_property_batch_imported", "listing", ",".join(map(str, created_ids[:30])), f"Imported {len(created_ids)} rows; source rights and current availability attested by administrator")
+            except Exception:
+                get_db().execute("ROLLBACK TO SAVEPOINT authorised_import_batch")
+                get_db().execute("RELEASE SAVEPOINT authorised_import_batch")
+                for name in created_files:
+                    (LISTING_UPLOAD_DIR / name).unlink(missing_ok=True)
+                raise
+            flash(f"Imported {len(created_ids)} authorised property records into the private review queue. They are not public until individually checked and published.", "success")
+        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile, csv.Error, sqlite3.Error) as exc:
+            flash(f"Import stopped: {exc}", "error")
+        return redirect(url_for("admin_imported_properties"))
+
+    rows = get_db().execute("""SELECT l.*,u.full_name AS partner_name FROM listings l JOIN users u ON u.id=l.owner_id
+        WHERE l.listing_origin='authorized_import' ORDER BY CASE WHEN l.status='pending' THEN 0 ELSE 1 END,l.posted_at DESC LIMIT 500""").fetchall()
+    summary = {
+        "total": get_db().execute("SELECT COUNT(*) FROM listings WHERE listing_origin='authorized_import'").fetchone()[0],
+        "pending": get_db().execute("SELECT COUNT(*) FROM listings WHERE listing_origin='authorized_import' AND status='pending'").fetchone()[0],
+        "published": get_db().execute("SELECT COUNT(*) FROM listings WHERE listing_origin='authorized_import' AND status='available' AND approval_status='approved' AND property_verified=1 AND authority_checked=1 AND location_checked=1 AND last_confirmed_at>=?", (freshness_threshold(),)).fetchone()[0],
+        "taken": get_db().execute("SELECT COUNT(*) FROM listings WHERE listing_origin='authorized_import' AND status IN ('occupied','reported_taken')").fetchone()[0],
+    }
+    return render_template("admin_imported_properties.html", items=rows, summary=summary, fresh_cutoff=freshness_threshold())
+
+
+@app.route("/manage-admin/imported-properties/template.csv")
+@admin_required
+def admin_import_template():
+    from flask import Response
+    headers = ["category","property_type","title","description","price_amount","price_period","deposit_amount","bedrooms","bathrooms","floor_area","amenities","water_quality","county","constituency","ward","local_area","landmarks","latitude","longitude","property_condition","contact_name","contact_phone","contact_email","source_name","source_reference","permission_basis","image_filenames"]
+    output = io.StringIO()
+    csv.writer(output).writerow(headers)
+    response = Response(output.getvalue(), mimetype="text/csv; charset=utf-8")
+    response.headers["Content-Disposition"] = "attachment; filename=patamahali-authorised-property-import-template.csv"
+    return response
+
+
+@app.post("/manage-admin/imported-properties/<int:listing_id>/verify")
+@admin_required
+def admin_verify_imported_property(listing_id: int):
+    row = get_db().execute("SELECT * FROM listings WHERE id=? AND listing_origin='authorized_import'", (listing_id,)).fetchone()
+    if not row:
+        abort(404)
+    required = ("rights_check", "availability_check", "authority_check", "location_check")
+    if any(request.form.get(key) != "yes" for key in required):
+        flash("All four checks are required: reuse permission, current availability, contact authority and exact location.", "error")
+        return redirect(url_for("admin_imported_properties"))
+    if not row["rights_confirmed"] or not row["permission_basis"] or not row["source_name"] or not row["contact_name"] or len(re.sub(r"\D", "", row["contact_phone"] or "")) < 9 or not listing_images(row):
+        flash("This import is missing its permission record, source, named contact, phone or local photos.", "error")
+        return redirect(url_for("admin_imported_properties"))
+    get_db().execute("UPDATE listings SET approval_status='approved',status='available',payment_status='waived',property_verified=1,authority_checked=1,location_checked=1,source_checked_at=?,last_confirmed_at=?,updated_at=? WHERE id=?", (now_iso(), now_iso(), now_iso(), listing_id))
+    audit("authorised_import_verified_and_published", "listing", listing_id, "Admin confirmed rights, current availability, contact authority and location")
+    flash("Imported property published with the PataMahali checked badge. It will expire from public search unless availability is reconfirmed.", "success")
+    return redirect(url_for("admin_imported_properties"))
 
 
 @app.route("/manage-admin/listings")
@@ -2101,7 +2371,12 @@ def admin_private_document(filename):
 @app.route("/manage-admin/interests")
 @admin_required
 def admin_interests():
-    rows = get_db().execute("SELECT i.*,l.title AS listing_title,l.category,u.full_name AS partner_name FROM interests i JOIN listings l ON l.id=i.listing_id JOIN users u ON u.id=l.owner_id ORDER BY i.created_at DESC LIMIT 500").fetchall()
+    rows = get_db().execute("""SELECT i.*,l.title AS listing_title,l.category,
+        CASE WHEN l.listing_origin='authorized_import' THEN l.contact_name ELSE u.full_name END AS partner_name,
+        CASE WHEN l.listing_origin='authorized_import' THEN l.contact_phone ELSE u.phone END AS partner_phone,
+        l.listing_origin
+        FROM interests i JOIN listings l ON l.id=i.listing_id JOIN users u ON u.id=l.owner_id
+        ORDER BY i.created_at DESC LIMIT 500""").fetchall()
     return render_template("admin_interests.html", interests=rows)
 
 
@@ -2156,8 +2431,8 @@ def admin_report_action(report_id):
 @admin_required
 def admin_analytics():
     conn = get_db()
-    sessions = conn.execute("SELECT v.*,COALESCE(NULLIF(u.full_name,''),NULLIF(v.contact_name,'')) AS full_name,u.business_name,COALESCE(NULLIF(u.phone,''),NULLIF(v.contact_phone,'')) AS account_phone FROM visitor_sessions v LEFT JOIN users u ON v.user_id=u.id WHERE v.role != 'administrator' ORDER BY v.last_seen DESC LIMIT 250").fetchall()
-    top_pages = conn.execute("SELECT e.path,COUNT(*) AS hits,COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) AS visitors FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details != 'administrator' AND e.path NOT LIKE '/manage-admin%' AND e.path NOT LIKE ? GROUP BY e.path ORDER BY hits DESC LIMIT 15", (ADMIN_ROOT + '%',)).fetchall()
+    sessions = conn.execute("SELECT v.*,COALESCE(NULLIF(u.full_name,''),NULLIF(v.contact_name,'')) AS full_name,u.business_name,COALESCE(NULLIF(u.phone,''),NULLIF(v.contact_phone,'')) AS account_phone FROM visitor_sessions v LEFT JOIN users u ON v.user_id=u.id WHERE v.role NOT IN ('administrator','crawler') ORDER BY v.last_seen DESC LIMIT 250").fetchall()
+    top_pages = conn.execute("SELECT e.path,COUNT(*) AS hits,COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) AS visitors FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE '/manage-admin%' AND e.path NOT LIKE ? GROUP BY e.path ORDER BY hits DESC LIMIT 15", (ADMIN_ROOT + '%',)).fetchall()
     search_events = conn.execute("SELECT details,created_at FROM visitor_events WHERE event_type='property_search' ORDER BY id DESC LIMIT 1500").fetchall()
     popular_counter, failed_counter = Counter(), Counter()
     popular_meta, failed_meta = {}, {}
@@ -2180,12 +2455,13 @@ def admin_analytics():
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     active_after = (now - timedelta(minutes=15)).isoformat()
     totals = {
-        "sessions": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role != 'administrator'").fetchone()[0],
-        "returning": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions v WHERE role != 'administrator' AND (visit_count>1 OR (contact_phone != '' AND contact_phone IN (SELECT contact_phone FROM visitor_sessions WHERE contact_phone != '' GROUP BY contact_phone HAVING COUNT(*)>1)) OR (user_id IS NOT NULL AND user_id IN (SELECT user_id FROM visitor_sessions WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1)))").fetchone()[0],
-        "shared": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role != 'administrator' AND location_shared=1").fetchone()[0],
-        "today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details != 'administrator' AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
-        "active": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role != 'administrator' AND last_seen>=?", (active_after,)).fetchone()[0],
-        "mobile": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role != 'administrator' AND (device LIKE '%phone%' OR device LIKE '%Mobile%' OR device LIKE '%iPhone%' OR device LIKE '%iPad%' OR device LIKE '%Android%')").fetchone()[0],
+        "sessions": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler')").fetchone()[0],
+        "returning": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions v WHERE role NOT IN ('administrator','crawler') AND (visit_count>1 OR (contact_phone != '' AND contact_phone IN (SELECT contact_phone FROM visitor_sessions WHERE contact_phone != '' GROUP BY contact_phone HAVING COUNT(*)>1)) OR (user_id IS NOT NULL AND user_id IN (SELECT user_id FROM visitor_sessions WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1)))").fetchone()[0],
+        "shared": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND location_shared=1").fetchone()[0],
+        "today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
+        "crawlers": conn.execute("SELECT COUNT(DISTINCT v.visitor_key) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND v.role='crawler' AND e.created_at>=?", (day_start,)).fetchone()[0],
+        "active": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND last_seen>=?", (active_after,)).fetchone()[0],
+        "mobile": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND (device LIKE '%phone%' OR device LIKE '%Mobile%' OR device LIKE '%iPhone%' OR device LIKE '%iPad%' OR device LIKE '%Android%')").fetchone()[0],
         "searches": conn.execute("SELECT COUNT(*) FROM visitor_events WHERE event_type='property_search'").fetchone()[0],
         "no_results": sum(failed_counter.values()),
     }
@@ -2497,7 +2773,8 @@ def listing_media(filename):
         abort(404)
     owner = get_db().execute("SELECT verified,suspended FROM users WHERE id=(SELECT owner_id FROM listings WHERE id=?)", (row["id"],)).fetchone()
     # Photos for unapproved listings are visible only to the owning partner or admin.
-    if not (row["status"] == "available" and row["approval_status"] == "approved" and row["payment_status"] == "paid" and row["property_verified"] and owner and owner["verified"] and not owner["suspended"]):
+    media_cleared = row["payment_status"] == "paid" or (row["payment_status"] == "waived" and get_db().execute("SELECT 1 FROM listings WHERE id=? AND listing_origin='authorized_import' AND rights_confirmed=1 AND authority_checked=1 AND location_checked=1", (row["id"],)).fetchone())
+    if not (row["status"] == "available" and row["approval_status"] == "approved" and media_cleared and row["property_verified"] and owner and owner["verified"] and not owner["suspended"]):
         user = get_current_user()
         listing_owner = get_db().execute("SELECT owner_id FROM listings WHERE id=?", (row["id"],)).fetchone()
         if not user or (user["role"] != "admin" and user["id"] != listing_owner["owner_id"]):
@@ -2612,31 +2889,40 @@ def robots_txt():
 def sitemap_xml():
     from xml.sax.saxutils import escape
     base = public_base()
-    locs = [base + "/", base + "/homes", base + "/partners", base + "/places"]
-    for county, constituencies in COUNTY_CONSTITUENCIES.items():
-        county_path = url_for("county_page", county_slug=slugify(county))
-        locs.append(base + county_path)
-        for constituency in constituencies:
-            constituency_path = url_for("constituency_page", county_slug=slugify(county), constituency_slug=slugify(constituency))
-            locs.append(base + constituency_path)
-    # Submit fine-area pages only when a real, public property listing supports them.
-    # The full local directory remains crawlable through county/constituency pages,
-    # while empty generated location pages stay out of the search-engine sitemap.
+    urls = {base + "/": {"lastmod": now_iso()[:10], "images": []},
+            base + "/homes": {"lastmod": now_iso()[:10], "images": []},
+            base + "/partners": {"lastmod": now_iso()[:10], "images": []},
+            base + "/places": {"lastmod": now_iso()[:10], "images": []}}
     rows = public_listings(limit=10000)
+    live_counties, live_constituencies = set(), set()
     for row in rows:
-        locs.append(base + url_for("listing_detail", listing_id=row["id"]))
+        listing_url = base + url_for("listing_detail", listing_id=row["id"])
+        images = [base + url_for("listing_media", filename=name) for name in listing_images(row)]
+        urls[listing_url] = {"lastmod": (row["updated_at"] or row["posted_at"] or now_iso())[:10], "images": images}
         county = (row["county"] or "").strip()
+        constituency = (row["constituency"] or "").strip()
         if county and county in COUNTY_CONSTITUENCIES:
-            exact_area = (row["local_area"] or row["ward"] or "").strip()
-            if exact_area:
-                locs.append(base + url_for("place_area_page", county_slug=slugify(county), area_slug=slugify(exact_area)))
-            ward = (row["ward"] or "").strip()
-            constituency = (row["constituency"] or "").strip()
-            if ward and constituency and ward in ward_map(county).get(constituency, []):
-                locs.append(base + url_for("ward_page", county_slug=slugify(county), constituency_slug=slugify(constituency), ward_slug=slugify(ward)))
-    locs = list(dict.fromkeys(locs))
-    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{escape(loc)}</loc></url>" for loc in locs) + "</urlset>"
-    return app.response_class(xml, mimetype="application/xml")
+            live_counties.add(county)
+            if constituency in COUNTY_CONSTITUENCIES[county]:
+                live_constituencies.add((county, constituency))
+            local = (row["local_area"] or row["ward"] or "").strip()
+            if local:
+                area_url = base + url_for("place_area_page", county_slug=slugify(county), area_slug=slugify(local))
+                urls.setdefault(area_url, {"lastmod": (row["updated_at"] or now_iso())[:10], "images": []})
+    for county in live_counties:
+        path = base + url_for("county_page", county_slug=slugify(county))
+        urls.setdefault(path, {"lastmod": now_iso()[:10], "images": []})
+    for county, constituency in live_constituencies:
+        path = base + url_for("constituency_page", county_slug=slugify(county), constituency_slug=slugify(constituency))
+        urls.setdefault(path, {"lastmod": now_iso()[:10], "images": []})
+    parts = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
+    for loc, data in urls.items():
+        parts.append("<url><loc>" + escape(loc) + "</loc><lastmod>" + escape(data["lastmod"]) + "</lastmod>")
+        for image_url in data["images"][:8]:
+            parts.append("<image:image><image:loc>" + escape(image_url) + "</image:loc></image:image>")
+        parts.append("</url>")
+    parts.append("</urlset>")
+    return app.response_class("".join(parts), mimetype="application/xml")
 
 
 
@@ -2645,11 +2931,13 @@ def llms_txt():
     base = public_base()
     body = [
         f"# {setting('site_name', 'PataMahali')}",
-        "", setting("site_description", "Kenya property discovery and listings."), "",
+        "", setting("site_description", "Kenya property discovery and listings."),
+        "", "PataMahali is a Kenya property marketplace operated by Toror Technology & Innovations Ltd.",
+        "Official operator website: https://trorinovationstech.co.ke/",
         "## Core pages", f"- Home: {base}/", f"- Search properties: {base}/homes",
         f"- All counties and place directory: {base}/places", f"- Property partners: {base}/partners",
         "", "## Location coverage", "The directory includes all 47 Kenyan counties and their 290 constituencies, plus curated ward, estate, town, road and locality links where available. Exact localities can also be entered by property owners.",
-        "", "## Listing trust", "A property photo on the home page may be illustrative. A property is advertised as a live listing only after it is submitted by a property partner and passes the platform's payment, identity, location and approval checks.",
+        "", "## Listing trust", "Live listings are either submitted by a property partner or imported with documented permission to republish the property details and photographs. Imported listings are published only after staff check reuse permission, contact authority, the property location and current availability. Listing pages are removed from current search when availability is not reconfirmed within the freshness period.",
         "", "## Contact", f"- Site: {base}/", f"- Privacy: {base}/privacy", f"- Terms: {base}/terms", ""
     ]
     return app.response_class("\n".join(body), mimetype="text/plain")

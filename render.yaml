@@ -11,6 +11,10 @@ services:
       mountPath: /var/data
       sizeGB: 1
     envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: PUBLIC_BASE_URL
+        value: https://trorinovationstech.co.ke
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD

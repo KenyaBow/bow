@@ -7,7 +7,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ site_settings.get('site_name','PataMahali') }} — Find your next place">
 <meta property="og:description" content="Find a place in Kenya, or join PataMahali as a property owner or host.">
-<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':site_settings.get('site_name','PataMahali'),'url':url_for('index',_external=True),'potentialAction':{'@type':'SearchAction','target':url_for('homes',_external=True) ~ '?q={search_term_string}','query-input':'required name=search_term_string'}}|tojson }}</script>
+<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':site_settings.get('site_name','PataMahali'),'url':url_for('index',_external=True),'potentialAction':{'@type':'SearchAction','target':url_for('homes',_external=True) ~ '?q={search_term_string}','query-input':'required name=search_term_string'},'publisher':{'@type':'Organization','name':'Toror Technology & Innovations Ltd','url':'https://trorinovationstech.co.ke/'}}|tojson }}</script>
 {% endblock %}
 {% block content %}
 <section class="pm-welcome" aria-labelledby="pm-welcome-title">
@@ -20,6 +20,7 @@
     <p class="pm-welcome-overline">KENYA, PLACE BY PLACE</p>
     <h1 id="pm-welcome-title">{{ site_settings.get('site_name','PataMahali') }}</h1>
     <p class="pm-welcome-subtitle">Find your place. Or help someone find theirs.</p>
+    <p class="pm-operator-line">A Kenya property platform by <a href="https://trorinovationstech.co.ke/" target="_blank" rel="noopener noreferrer">Toror Technology &amp; Innovations Ltd</a></p>
 
     <div class="pm-welcome-gateways" aria-label="Choose how to enter">
       <a class="pm-gateway pm-gateway-find" href="{{ url_for('homes') }}">
