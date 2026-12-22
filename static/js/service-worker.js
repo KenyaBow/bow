@@ -1,7 +1,7 @@
-const CACHE_NAME = 'patamahali-shell-v13';
+const CACHE_NAME = 'patamahali-shell-v15';
 const SHELL_ASSETS = [
-  '/static/css/style.css?v=20261222a',
-  '/static/js/app.js?v=20261020h',
+  '/static/css/style.css?v=20261222b',
+  '/static/js/app.js?v=20261222c',
   '/icon.svg',
   '/static/img/property-scenes/neighbourhood-hero.webp',
   '/static/img/property-scenes/modern-interior.webp',
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
     })));
     return;
   }
-  if (request.mode === 'navigate' && (path === '/' || path === '/homes' || path.startsWith('/listing/') || path === '/partners')) {
+  if (request.mode === 'navigate' && (path === '/' || path === '/homes' || path.startsWith('/property/') || path.startsWith('/listing/') || path === '/partners' || path === '/real-estate-kenya' || path === '/rentals-kenya' || path === '/airbnb-kenya' || path === '/property-for-sale-kenya' || path === '/land-for-sale-kenya' || path === '/commercial-property-kenya' || path === '/student-accommodation-kenya' || path === '/hotels-guesthouses-kenya' || path === '/warehouses-godowns-kenya' || path === '/places')) {
     event.respondWith(fetch(request).then((response) => {
       if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
       return response;

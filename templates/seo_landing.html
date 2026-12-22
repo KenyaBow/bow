@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block meta_description %}{{ page.description }}{% endblock %}
+{% block head %}
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:type" content="website"><meta property="og:title" content="{{ page.title }}"><meta property="og:description" content="{{ page.description }}"><meta property="og:url" content="{{ canonical_url }}">
+<meta property="og:image" content="{{ url_for('static',filename='img/property-scenes/neighbourhood-hero.webp',_external=True) }}"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'CollectionPage','name':page.heading,'description':page.description,'url':canonical_url,'inLanguage':'en-KE','isPartOf':{'@type':'WebSite','name':'PataMahali','url':url_for('index',_external=True)},'publisher':{'@type':'Organization','name':'Toror Technology & Innovations Ltd','url':'https://trorinovationstech.co.ke/'}}|tojson }}</script>
+{% endblock %}
+{% block content %}
+<div class="page-shell seo-landing-wrap">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('index') }}">Home</a><span>›</span><a href="{{ url_for('homes') }}">Property search</a><span>›</span><span>{{ page.heading }}</span></nav>
+  <header class="seo-landing-hero"><div><span class="eyebrow">PataMahali · Kenya property discovery</span><h1>{{ page.heading }}</h1><p>{{ page.intro }}</p><div class="seo-landing-actions"><a class="button button-primary" href="{{ category_search_url }}">{{ 'Open property finder' if page.category == 'all' else 'Browse matching listings' }}</a><a class="button button-outline" href="{{ county_url }}">Choose a county</a></div></div><img src="{{ url_for('static',filename='img/property-scenes/neighbourhood-hero.webp') }}" alt="Residential property and neighbourhood context in Kenya" loading="lazy"></header>
+  <section class="seo-search-vocabulary" aria-labelledby="seo-vocabulary-title"><h2 id="seo-vocabulary-title">Other words people use</h2><p>{{ page.terms }}</p><small>These are search-language alternatives for this collection, not claims that every type of property is currently available.</small></section>
+  {% for heading,copy in page.sections %}<section class="seo-guide-section"><h2>{{ heading }}</h2><p>{{ copy }}</p></section>{% endfor %}
+  <section class="seo-landing-listings"><div class="landing-section-head"><div><span class="eyebrow">Live property adverts</span><h2>{% if listings %}Recently confirmed listings{% else %}No matching live adverts are published here yet{% endif %}</h2><p>{% if listings %}These listings are shown on PataMahali. Contact the advertiser to reconfirm availability, asking price and viewing arrangements.{% else %}We do not invent property adverts or display stock images as available homes. Owners and authorised agents can submit genuine properties for review.{% endif %}</p></div></div>
+    {% if listings %}<div class="property-grid">{% for item in listings %}{% include '_listing_card.html' %}{% endfor %}</div>{% else %}<div class="seo-empty-note"><a class="button button-primary" href="{{ category_search_url }}">Open the property finder</a><a class="button button-outline" href="{{ url_for('partner_register') }}">List an available property</a></div>{% endif %}
+  </section>
+  <section class="seo-faq-section"><h2>Common questions</h2>{% for question,answer in page.faqs %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}</section>
+  <section class="seo-more-collections"><h2>Explore more on PataMahali</h2><div class="seo-more-links"><a href="/rentals-kenya">Houses for rent · Nyumba za kupanga</a><a href="/airbnb-kenya">Airbnb &amp; short stays</a><a href="/property-for-sale-kenya">Houses for sale · Nyumba za kuuza</a><a href="/land-for-sale-kenya">Land &amp; plots · Viwanja</a><a href="/commercial-property-kenya">Shops &amp; offices</a><a href="/student-accommodation-kenya">Student accommodation</a><a href="/hotels-guesthouses-kenya">Hotels &amp; guest houses</a><a href="/warehouses-godowns-kenya">Warehouses &amp; godowns</a><a href="{{ url_for('places_index') }}">All 47 counties</a></div></section>
+  <p class="seo-operator-note">PataMahali is an independent Kenyan property discovery marketplace operated by <a href="https://trorinovationstech.co.ke/">Toror Technology &amp; Innovations Ltd</a>. PataMahali is not affiliated with Airbnb or other third-party listing brands.</p>
+</div>
+{% endblock %}

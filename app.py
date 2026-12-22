@@ -96,7 +96,7 @@ app.secret_key = load_secret_key()
 DEFAULT_SETTINGS = {
     "site_name": "PataMahali",
     "tagline": "Find the right place.",
-    "site_description": "Find verified homes, stays, shops, warehouses and property with clearer information and accountable listings.",
+    "site_description": "Find houses for rent, apartments, bedsitters, Airbnb-style stays, land and property for sale, shops and offices across Kenya on PataMahali.",
     "brand_primary": "#102641",
     "brand_accent": "#C8A45D",
     "site_logo": "",
@@ -156,6 +156,209 @@ CATEGORY_META = {
     "industrial": {"label": "Warehouses & industrial", "short": "Warehouses", "description": "Godowns, warehouses, yards and logistics space.", "fee": "fee_industrial", "types": ["Warehouse / godown", "Storage unit", "Industrial yard", "Workshop", "Logistics facility", "Other industrial space"]},
     "land_sale": {"label": "Land & plots", "short": "Land", "description": "Plots and land listings with location and terms.", "fee": "fee_land_sale", "types": ["Residential plot", "Agricultural land", "Commercial plot", "Industrial land", "Other land"]},
     "property_sale": {"label": "Property for sale", "short": "For sale", "description": "Homes, buildings and investment property for sale.", "fee": "fee_property_sale", "types": ["House for sale", "Apartment for sale", "Commercial building", "Apartment block", "Mixed-use property", "Other property"]},
+}
+
+# Natural language search aliases used by Kenyan property seekers. These aliases
+# route intent to the correct collection; they are not injected as hidden SEO text.
+SEARCH_ALIASES = {
+    "all": [
+        "real estate", "real estate listings", "property", "properties", "property listing", "property listings",
+        "property portal", "property website", "property marketplace", "property finder", "property search",
+        "property in kenya", "properties in kenya", "homes in kenya", "housing in kenya", "all properties",
+        "property options", "property adverts", "property ads", "mali isiyohamishika", "nyumba na ardhi"
+    ],
+    "residential": [
+        "houses for rent", "house for rent", "homes for rent", "home for rent", "property to rent",
+        "properties to rent", "property for rent", "rent a house", "rent house", "house rent", "houses rent", "house rental", "home rental",
+        "for rent", "to let", "to rent", "property rent", "property rentals", "rental", "rentals", "rental houses", "rental homes", "rental property", "properties for rent",
+        "house to let", "houses to let", "home to let", "homes to let", "house to lease", "houses to lease", "home to lease", "homes to lease", "property for lease", "property to lease", "room to let", "rooms to let", "bedsitter to let", "bedsitters to let", "bed sitter to let", "bed sitters to let", "single room to let", "single rooms to let", "studio to let", "studios to let", "villa for rent", "duplex for rent", "bungalow for rent", "townhouse for rent", "maisonette for rent",
+        "room for rent", "rooms for rent", "bedsit", "bed sitter", "bedsitter house", "sq for rent",
+        "servant quarter", "servants quarters", "staff quarters", "dsq for rent", "student housing",
+        "student accommodation", "apartments for rent", "apartment to rent", "flat to let", "flat for rent",
+        "bedsitter for rent", "bedsitters for rent", "single room", "single rooms", "one bedroom", "two bedroom",
+        "three bedroom", "studio apartment", "flat for rent", "flats for rent", "maisonette for rent",
+        "townhouse for rent", "furnished apartment for rent", "unfurnished apartment", "long term rental",
+        "long term rent", "monthly rent", "nyumba za kupanga", "nyumba ya kupanga", "nyumba za kukodisha",
+        "nyumba ya kukodisha", "nyumba za kukodisha", "nyumba za kukodi", "nyumba ya kukodi", "nyumba ya rent", "nyumba za rent", "house ya kupanga", "house za kupanga", "apartment za kupanga", "apartment za rent", "room za kupanga", "rooms za kupanga", "bedsitter ya kupanga", "bedsitters za kupanga", "bedsitter za kukodisha", "bedsitters za kukodisha", "bedsitter za kupanga", "chumba cha rent", "vyumba vya rent", "keja ya kupanga", "keja za kupanga", "keja ya rent", "keja za rent", "nyumba za kupangisha", "nyumba ya kupangisha", "nyumba za bei nafuu", "nyumba ya bei nafuu", "nyumba za gharama nafuu", "sehemu ya kuishi", "vyumba vya kupanga",
+        "chumba cha kupanga", "vyumba vya kukodisha", "chumba cha kukodisha", "kupanga nyumba",
+        "kukodisha nyumba", "nyumba ya kuishi", "pango la nyumba", "nyumba za kodi", "kodi ya nyumba",
+        "bedsitter", "bedsitters", "bed sitter", "bed sitters", "single room", "single rooms", "double room", "shared room", "shared rooms", "hostel room", "bachelor apartment", "bachelor flat", "studio flat", "duplex", "bungalow", "villa", "cottage", "apartment", "apartments", "flat", "flats",
+        "house", "houses", "home", "homes", "keja", "kejas", "condo", "condominium", "maisonette", "townhouse", "sublet", "subletting",
+        "nyumba", "nyumba za kupanga", "vyumba", "chumba", "kupanga", "kukodisha", "kupangisha", "pango", "kodi", "keja", "keja ya kupanga", "keja za kupanga", "keja ya rent", "keja za rent"
+    ],
+    "short_stay": [
+        "airbnb", "aibnb", "arbnb", "aribnb", "airbnd", "abnb", "air bnb", "air-bnb", "air b and b", "air b b", "air bee and bee", "bnb", "b and b", "bed and breakfast", "bed & breakfast", "short stay", "short stays", "shortstay", "short term stay",
+        "short term rental", "short term rentals", "short let", "short lets", "shortlet", "shortlets", "temporary accommodation", "temporary stay", "daily apartment", "daily apartments", "apartment for a day", "apartments for a day", "apartment for a night", "furnished apartment for a night", "daily rental", "daily rentals", "daily stay", "daily stays", "night stay", "nightly rental", "nightly rentals", "one night stay", "weekend stay", "weekend getaway",
+        "holiday rental", "holiday rentals", "holiday home", "holiday homes", "vacation rental", "vacation rentals", "vacation home",
+        "vacation rentals", "furnished stay", "furnished stays", "serviced apartment", "serviced apartments",
+        "hotel room", "hotel rooms", "hotel apartment", "hotel apartments", "holiday apartment", "holiday apartments", "guest room", "guest rooms", "guest house", "guest houses", "guesthouse", "guesthouses", "lodge", "lodges",
+        "motel", "motels", "hostel", "hostels", "resort", "resorts", "homestay", "homestays", "staycation", "booking.com", "booking com", "agoda", "vrbo", "expedia", "hotels.com", "trivago", "tripadvisor stays", "airbnb apartment", "airbnb apartments", "airbnb room", "airbnb rooms",
+        "nightly stay", "nightly stays", "accommodation", "accommodations", "tourist accommodation", "book a stay",
+        "places to stay", "place to stay", "where to stay", "where can i stay", "accommodation near me", "stay near me", "furnished room", "furnished rooms", "furnished rental", "furnished rentals", "holiday accommodation", "vacation accommodation", "tourist stay", "visitor accommodation",
+        "rooms for a night", "room for a night", "malazi", "sehemu ya kukaa", "sehemu za kulala", "makazi ya muda", "nyumba za likizo",
+        "hoteli", "nyumba ya wageni", "nyumba za wageni", "nyumba za kulala wageni", "nyumba ya kulala", "chumba cha hoteli", "malazi ya muda", "kulala", "likizo", "mapumziko",
+        "nyumba ya likizo", "chumba cha wageni", "kukaa kwa siku", "kukaa usiku", "airbnb kenya"
+    ],
+    "commercial": [
+        "commercial property", "commercial properties", "commercial space for rent", "shop for rent", "shops for rent", "shop to let", "shops to let",
+        "shop rental", "shop space to let", "shop space for rent", "commercial space to let", "office space to rent", "business premises to rent", "business premises for rent", "premises for rent", "business location",
+        "retail space", "retail property", "office for rent", "offices for rent", "office space", "office to let",
+        "business premises", "business space", "premises to let", "restaurant space", "showroom for rent",
+        "stall for rent", "market stall", "duka la kupanga", "maduka ya kupanga", "duka la kukodisha",
+        "nafasi ya biashara", "nafasi za biashara", "eneo la biashara", "ofisi za kupanga", "ofisi ya kupanga", "kukodisha duka", "duka ya kupanga", "duka za kupanga", "kibanda cha kupanga", "vibanda vya kupanga",
+        "shop", "shops", "storefront", "stores", "office", "offices", "stall", "stalls", "showroom", "showrooms",
+        "business premises", "commercial space", "retail shop", "duka", "maduka", "biashara", "ofisi", "kibanda", "vibanda"
+    ],
+    "industrial": [
+        "warehouse for rent", "warehouses for rent", "warehouse to let", "godown for rent", "godowns for rent",
+        "storage facility", "storage space", "industrial property", "industrial space", "industrial yard",
+        "factory space", "logistics facility", "yard for rent", "godown", "godowns", "warehouse", "warehouses",
+        "storage unit", "storage units", "factory", "factories", "workshop", "workshops", "ghala", "maghala",
+        "ghala la kupanga", "maghala ya kupanga", "eneo la kuhifadhi", "store ya kuhifadhi", "yard for lease", "yard for sale", "yard", "godown space"
+    ],
+    "land_sale": [
+        "land for sale", "plot for sale", "plots for sale", "land to buy", "buy land", "buy a plot", "plots to buy",
+        "land for buying", "land plots", "plot of land", "plots of land", "residential land for sale", "farm for sale",
+        "acre for sale", "acres for sale", "farm land for sale", "agricultural land", "residential plot", "commercial plot",
+        "kiwanja cha kuuza", "viwanja vya kuuza", "kiwanja cha kununua", "viwanja vya kununua", "shamba la kuuza",
+        "mashamba ya kuuza", "ardhi ya kuuza", "kuuza kiwanja", "kununua kiwanja", "kununua shamba",
+        "land", "lands", "plot", "plots", "acreage", "acre", "acres", "farm", "farmland", "shamba", "mashamba",
+        "kiwanja", "viwanja", "ardhi", "parcel of land", "land parcel", "piece of land", "piece of land for sale"
+    ],
+    "property_sale": [
+        "property for sale", "properties for sale", "house for sale", "houses for sale", "home for sale", "homes for sale",
+        "apartment for sale", "apartments for sale", "flat for sale", "flats for sale", "buy a house", "buy house",
+        "buy a home", "buy property", "real estate for sale", "property to buy", "house to buy",
+        "townhouse for sale", "maisonette for sale", "villa for sale", "commercial building for sale",
+        "nyumba za kuuza", "nyumba ya kuuza", "nyumba za kuuzwa", "nyumba ya kuuzwa", "nyumba za kununua",
+        "nyumba inauzwa", "nyumba za kuuzwa", "nyumba ya kununuliwa", "mali ya kuuza", "majengo ya kuuza",
+        "nyumba ya kununua", "kununua nyumba", "kununua nyumba", "kuuza nyumba", "kuuza mali",
+        "house purchase", "home purchase", "property purchase", "buy to own", "for sale", "property sale", "kununua nyumba", "nyumba za kununua", "nyumba inauzwa"
+    ],
+}
+
+SEO_LANDING_PAGES = {
+    "real-estate-kenya": {
+        "category": "all", "title": "Real Estate in Kenya | Property Listings, Homes, Land & Rentals – PataMahali",
+        "description": "Explore Kenyan real estate listings for rentals, houses and apartments for sale, land, Airbnb-style stays, shops, offices and commercial property on PataMahali.",
+        "heading": "Explore real estate and property in Kenya",
+        "intro": "PataMahali is a Kenyan property marketplace for people searching to rent, buy, sell, let or find a place to stay. Explore homes and apartments, rooms and bedsitters, land and plots, commercial premises, warehouses, hotels and short-stay accommodation. Search by county, town, estate, budget and property type. Listings are adverts supplied by owners or authorised agents; confirm availability, price, identity and ownership independently before paying.",
+        "terms": "Real estate Kenya · property listings · property portal · property website · houses · homes · rentals · rent · let · lease · buy · sale · land · plots · apartments · nyumba · nyumba za kupanga · kukodisha · kupangisha · nyumba za kuuza · viwanja · mashamba · malazi · Airbnb-style stays",
+        "sections": [
+            ("One place to search across property types", "Browse residential rentals, homes for sale, land and plots, hotels and short stays, shops and business premises, offices, warehouses and godowns. Different people use different words: property, real estate, nyumba, rentals, kukodisha, viwanja, malazi or Airbnb-style accommodation."),
+            ("Search in the location that matters", "Search nationally or narrow results by county, town, constituency, ward, estate, road or landmark. A precise location helps you compare nearby options and arrange a practical viewing."),
+            ("Use care when arranging a property transaction", "An online listing is not proof of availability, ownership or an agent's authority. Confirm the latest asking price and terms, inspect the property, verify documents independently and use appropriate professional advice before paying."),
+        ],
+        "faqs": [
+            ("What types of property can I search for?", "You can explore rentals, houses and property for sale, land, hotels and short stays, shops, offices, warehouses and other business spaces."),
+            ("Can I search in Swahili?", "Yes. Try phrases such as nyumba za kupanga, nyumba za kukodisha, nyumba za kuuza, kiwanja, viwanja, shamba, duka, ofisi, hoteli and malazi."),
+            ("Does every search have an available property?", "No. The marketplace only shows listings that have passed its publication checks. Some locations or property types may have no current listing; broaden your search or check again later."),
+        ],
+    },
+    "rentals-kenya": {
+        "category": "residential", "title": "Houses for Rent in Kenya | Nyumba za Kupanga – PataMahali",
+        "description": "Find houses, apartments, bedsitters, single rooms and homes for rent in Kenya. Search nyumba za kupanga and nyumba za kukodisha by town, estate and budget.",
+        "heading": "Houses, rooms and apartments for rent in Kenya",
+        "intro": "Looking for a house to rent, a room to let, a bedsitter, a flat or an apartment? PataMahali helps you search rental homes by county, town, estate and budget. You may know the same search as nyumba za kupanga, nyumba za kukodisha, vyumba vya kupanga or chumba cha kupanga. Open each available listing for its asking price, photographs, location and contact route; confirm availability with the owner or authorised agent before paying.",
+        "terms": "Rentals · houses to let · apartments · flats · bedsitters · single rooms · studios · maisonettes · townhouses · furnished and unfurnished homes · nyumba za kupanga · nyumba za kukodisha · vyumba vya kupanga · chumba cha kupanga · kupanga nyumba · kukodisha nyumba",
+        "sections": [
+            ("Search beyond the word ‘rent’", "People describe rentals in different ways. A tenant may search for a house to rent, a room to let, a single room, bedsitter, studio, flat, apartment, maisonette or townhouse. In Swahili, common phrases include nyumba za kupanga, nyumba ya kupanga, nyumba za kukodisha and vyumba vya kupanga. Use the search box for a property type, estate, road, landmark or town."),
+            ("Compare the costs before viewing", "Check the monthly rent, deposit, included services and any additional charges shown on the advert. Ask whether water, electricity, service charge, parking and furnishing are included. A low advertised rent is not a guarantee that the home is still available; contact the listed owner or authorised agent and arrange a physical viewing."),
+            ("Search in towns and neighbourhoods across Kenya", "Start with a county, then narrow your search to a town, constituency, ward, estate or nearby landmark. PataMahali's place directory covers Kenya's counties and helps owners identify a more useful location than a broad city name."),
+        ],
+        "faqs": [("Can I search for nyumba za kupanga?", "Yes. Use phrases such as nyumba za kupanga, nyumba za kukodisha, chumba cha kupanga or vyumba vya kupanga, or choose Rentals and browse by location."), ("Can I find a bedsitter or single room?", "Yes. Search bedsitter, single room, studio, room to let or enter the area and your budget."), ("Are rental prices guaranteed?", "No. Prices are the asking prices provided in each advert. Contact the advertiser to confirm the current rent, deposit and availability before making a payment.")],
+    },
+    "airbnb-kenya": {
+        "category": "short_stay", "title": "Airbnb & Short-Stay Accommodation in Kenya | PataMahali",
+        "description": "Explore Airbnb-style stays, furnished apartments, holiday homes, hotels, guest houses and short-term accommodation across Kenya on PataMahali.",
+        "heading": "Airbnb-style stays and short-term accommodation in Kenya",
+        "intro": "Searching for an Airbnb, a furnished apartment, a hotel room, a guest house or somewhere to stay for a few nights? Explore short-stay and hospitality listings on PataMahali. People also search for holiday rentals, vacation homes, BnBs, homestays, serviced apartments, lodges and accommodation. PataMahali is an independent property discovery platform and is not affiliated with Airbnb or another booking brand. Contact the listed host or operator to confirm dates, rates, house rules and booking arrangements.",
+        "terms": "Airbnb-style stays (sometimes typed air bnb, aibnb or arbnb) · BnB · bed and breakfast · short stays · short lets · daily and nightly rentals · holiday rentals · vacation homes · hotels · hotel rooms · BnBs · guest houses · guesthouses · lodges · motels · hostels · resorts · homestays · serviced apartments · furnished stays · malazi · sehemu ya kukaa · makazi ya muda",
+        "sections": [
+            ("Different ways to search for a place to stay", "Try Airbnb, air bnb, BnB, bed and breakfast, holiday home, vacation rental, homestay, lodge, hotel, motel, hostel, resort, guest house or serviced apartment. These terms describe different types of accommodation; check the property type and facilities on each advert."),
+            ("Check nightly rates and house rules", "Ask whether the displayed amount is per night, per week or per month. Confirm cleaning fees, deposits, check-in and check-out times, guest limits, cancellation terms, utilities and whether the accommodation is furnished. Dates and rates should be confirmed directly with the host or operator."),
+            ("Short stays across Kenya", "Search by town, estate, nearby attraction or destination. For longer stays, also compare furnished monthly rentals in the residential collection. Never assume an accommodation listing is available on a date until the host confirms it."),
+        ],
+        "faqs": [("Is PataMahali Airbnb?", "No. PataMahali is an independent Kenyan property discovery marketplace. It can help visitors find Airbnb-style accommodation and other short stays, but it is not affiliated with Airbnb."), ("Can I find hotels and guest houses?", "Yes. Search hotel, guest house, BnB, lodge, hostel, homestay or serviced apartment and confirm the offer with the operator."), ("Are bookings made through PataMahali?", "Booking arrangements depend on the individual listing. Contact the host or operator using the contact details shown on the advert and confirm all terms before paying.")],
+    },
+    "property-for-sale-kenya": {
+        "category": "property_sale", "title": "Property & Houses for Sale in Kenya | Buy with PataMahali",
+        "description": "Explore houses, apartments, villas, maisonettes and buildings for sale in Kenya. Search homes to buy and nyumba za kuuza by location and budget.",
+        "heading": "Houses and property for sale in Kenya",
+        "intro": "Looking to buy a house, apartment, villa, maisonette, townhouse or investment property in Kenya? Browse sale listings by location, property type and asking price. Searches may use phrases such as houses for sale, property to buy, real estate, nyumba za kuuza, nyumba za kuuzwa or kununua nyumba. Review the details, request ownership and authority documents, inspect the property and seek independent legal advice before paying a deposit or completing a purchase.",
+        "terms": "Property for sale · houses for sale · homes to buy · apartments for sale · flats · villas · maisonettes · townhouses · buildings · investment property · real estate · nyumba za kuuza · nyumba za kuuzwa · kununua nyumba · kuuza nyumba",
+        "sections": [
+            ("Search houses, apartments and investment property", "Property buyers may search for a house for sale, home to buy, apartment, flat, villa, townhouse, maisonette, apartment block or commercial building. Search by town, neighbourhood, property type and budget, then compare the actual information supplied on each listing."),
+            ("Carry out independent checks", "An online advert is not proof of ownership. Before paying, verify the seller's identity and authority, conduct an official title search, inspect the property and confirm any approvals, encumbrances, access, utilities and sale terms with qualified professionals."),
+            ("Land is listed separately", "If you are looking for a plot, farm, acreage, kiwanja, shamba or ardhi, use the dedicated land collection. This separates land opportunities from completed houses and buildings."),
+        ],
+        "faqs": [("Can I find nyumba za kuuza?", "Yes. Search nyumba za kuuza, nyumba za kuuzwa, kununua nyumba or houses for sale in the property sales collection."), ("Does PataMahali guarantee property ownership?", "No. Listings are marketplace adverts, not legal title guarantees. Independently verify ownership, seller authority and all documents before paying."), ("Can I list a property for sale?", "Owners and authorised agents can register as partners and submit a property for review.")],
+    },
+    "land-for-sale-kenya": {
+        "category": "land_sale", "title": "Land & Plots for Sale in Kenya | Viwanja, Mashamba – PataMahali",
+        "description": "Find land, plots, farms and acreage for sale across Kenya. Search kiwanja, viwanja, shamba and ardhi by county, town and budget.",
+        "heading": "Land, plots and farms for sale in Kenya",
+        "intro": "Searching for a plot to build on, agricultural land, a farm, acreage or a commercial parcel? Browse land adverts across Kenya by county and location. Buyers may search for land for sale, plots for sale, kiwanja, viwanja, shamba, mashamba or ardhi ya kuuza. Each advert should provide its location, asking price, size and contact details. Verify the title, survey details, boundaries, access and seller's authority independently before making a payment.",
+        "terms": "Land for sale · plots for sale · farms · acreage · residential plots · commercial plots · agricultural land · kiwanja · viwanja · shamba · mashamba · ardhi · kiwanja cha kuuza · shamba la kuuza · land investment",
+        "sections": [
+            ("Search by land use and size", "Search for a residential plot, commercial plot, agricultural land, farm, acre, half-acre or larger parcel. Ask how the area was measured and whether the stated size matches the survey and title documents."),
+            ("Verify before you buy", "Confirm the seller's identity and authority, conduct an official land search, check the survey plan and beacons, inspect access roads and utilities, and seek professional help with the transfer. A photograph or online advert is not proof of ownership."),
+            ("Find land by county and town", "Narrow the search by county, constituency, town, local area and nearby landmark. If a listing is not available yet in your chosen location, broaden the search and check again after owners publish new adverts."),
+        ],
+        "faqs": [("Can I search for kiwanja or shamba?", "Yes. Try kiwanja, viwanja, shamba, mashamba, ardhi, plots for sale or land for sale."), ("Are plot sizes and title details independently guaranteed?", "No. Verify the title, survey, boundaries and seller's legal authority independently before paying."), ("Can I list agricultural or commercial land?", "Yes. Select the appropriate land type and provide accurate location, size, asking price and genuine photographs.")],
+    },
+    "commercial-property-kenya": {
+        "category": "commercial", "title": "Commercial Property in Kenya | Shops, Offices & Godowns – PataMahali",
+        "description": "Find shops, offices, stalls, warehouses, godowns and business premises to rent or buy in Kenya. Search duka, ofisi and commercial space by location.",
+        "heading": "Shops, offices and commercial property in Kenya",
+        "intro": "Looking for a shop to let, office space, a market stall, showroom, restaurant premises or business location? PataMahali helps you explore commercial property by county, town and neighbourhood. Searches may use terms such as shop to let, office for rent, business premises, duka la kupanga, maduka ya kupanga, ofisi or nafasi ya biashara. Warehouse and godown properties are available in the industrial collection. Confirm permitted use, lease terms, service charges and availability with the advertiser.",
+        "terms": "Commercial property · shop to let · shops for rent · offices · office space · business premises · retail space · stalls · showrooms · restaurant premises · duka · maduka · ofisi · biashara · nafasi ya biashara · godowns · warehouses",
+        "sections": [
+            ("Find a space for your business", "Search shop, retail unit, stall, office, showroom, restaurant space, workshop or other commercial premises. Include the town, road, estate, foot-traffic needs and approximate floor area in your enquiry."),
+            ("Compare lease terms", "Confirm whether rent is monthly or annual, the deposit, service charge, permitted business use, parking, security, utilities, fit-out conditions and lease length before signing."),
+            ("Warehouses and godowns", "For storage, distribution, manufacturing or logistics, explore the dedicated warehouse and industrial collection. Check vehicle access, loading space, floor strength, security and power supply with the advertiser."),
+        ],
+        "faqs": [("Can I search for duka la kupanga or ofisi?", "Yes. Search duka la kupanga, maduka ya kupanga, shop to let, ofisi, office space or business premises."), ("Are godowns included?", "Yes. Warehouse and godown adverts appear in the industrial collection."), ("Can a business owner post a commercial space?", "Yes. Owners and authorised representatives can register and submit commercial properties for review.")],
+    },
+    "student-accommodation-kenya": {
+        "category": "residential", "title": "Student Accommodation in Kenya | Hostels, Bedsitters & Rooms – PataMahali",
+        "description": "Search student hostels, shared rooms, bedsitters, studios and student houses near universities and colleges across Kenya.",
+        "heading": "Student hostels, rooms and accommodation in Kenya",
+        "intro": "Find a place to stay while studying: student hostels, shared rooms, single rooms, bedsitters, studios and rental houses near a campus. Search by university, college, town, estate or transport route. Ask about security, water, electricity, internet, visitor rules, deposit and walking distance before paying.",
+        "terms": "Student accommodation · student hostels · university hostels · college hostels · campus housing · shared rooms · bedsitters · single rooms · student rentals · vyumba vya kupanga · malazi ya wanafunzi",
+        "sections": [
+            ("Search near your campus", "Enter the university or college name, nearby town, estate, road or landmark. Check the route, matatu access, walking distance and transport costs rather than relying only on a broad campus-area label."),
+            ("Compare shared and private options", "Search for a hostel bed, shared room, single room, bedsitter, studio or one-bedroom house. Confirm whether rent is per person or per room and whether utilities, internet, furniture and security are included."),
+            ("View and verify before paying", "Visit the room or arrange a live video viewing with the owner or authorised agent. Confirm the exact address, house rules, deposit refund terms and current availability before sending money.")
+        ],
+        "faqs": [("Can I find a hostel or bedsitter near college?", "Search the campus name or nearby town together with hostel, student room, bedsitter or single room."), ("Are student listings guaranteed to be available?", "No. Confirm current availability, rent, deposit and house rules with the advertiser before paying.")],
+    },
+    "hotels-guesthouses-kenya": {
+        "category": "short_stay", "title": "Hotels, Guest Houses & Holiday Stays in Kenya | PataMahali",
+        "description": "Explore hotel rooms, guest houses, lodges, BnBs, furnished apartments and holiday stays in Kenya by destination.",
+        "heading": "Hotels, guest houses and places to stay in Kenya",
+        "intro": "Looking for a hotel room, guest house, lodge, BnB, furnished apartment or holiday home? Search accommodation by destination, town and neighbourhood. PataMahali is an independent property discovery platform; it is not a booking operator or an affiliate of Airbnb. Contact the advertiser to confirm dates, total price, facilities and booking terms.",
+        "terms": "Hotels · hotel rooms · guest houses · guesthouses · lodges · BnB · bed and breakfast · furnished apartments · homestays · resorts · holiday homes · daily stays · malazi · sehemu za kukaa",
+        "sections": [
+            ("Find a stay by destination", "Search the town, tourist destination, beach, national park, business district or nearby landmark. Add your dates and the number of guests when contacting the host so the total cost can be confirmed."),
+            ("Check what is included", "Ask about room type, number of guests, meals, Wi-Fi, parking, kitchen access, cleaning, security, check-in time and cancellation terms. Confirm whether the advertised price is per night, per room or per person."),
+            ("Contact the host directly", "PataMahali displays property adverts and contact routes supplied by owners or authorised agents. Confirm the booking directly with the advertiser and use safe payment practices.")
+        ],
+        "faqs": [("Is PataMahali Airbnb?", "No. PataMahali is an independent Kenyan property marketplace where people can discover Airbnb-style accommodation and other stays."), ("Can I find a guest house or lodge?", "Yes. Search guest house, lodge, hotel room, BnB, homestay or the destination name. Availability must be confirmed with the advertiser.")],
+    },
+    "warehouses-godowns-kenya": {
+        "category": "industrial", "title": "Warehouses & Godowns for Rent in Kenya | Maghala – PataMahali",
+        "description": "Find warehouses, godowns, storage units, industrial yards and factory space in Kenya. Search maghala and ghala by town and location.",
+        "heading": "Warehouses, godowns and industrial space in Kenya",
+        "intro": "Find a warehouse, godown, storage unit, industrial yard, workshop or factory space for business and logistics. Search by industrial area, town, road access and approximate floor area. Ask about loading bays, truck access, power, security, water, permitted use and lease terms before committing.",
+        "terms": "Warehouses · godowns · storage units · industrial property · factory space · industrial yards · logistics facilities · ghala · maghala · ghala la kupanga · maghala ya kupanga",
+        "sections": [
+            ("Search by space and use", "Look for a godown, distribution warehouse, storage space, workshop, factory unit or open industrial yard. State whether you need retail storage, manufacturing, cold storage or vehicle parking."),
+            ("Check access and facilities", "Confirm truck turning space, loading access, ceiling height, floor capacity, electricity supply, water, drainage, security and fire-safety provisions with the property representative."),
+            ("Confirm lease details", "Ask whether the amount is monthly or annual, what deposit and service charges apply, what activities are permitted and whether the property has the necessary approvals.")
+        ],
+        "faqs": [("Can I search for ghala or maghala?", "Yes. Search ghala, maghala, godown, warehouse or storage unit, and add the town or industrial area."), ("Are warehouses available throughout Kenya?", "Search the available counties and towns. The platform only displays actual published listings, not assumed availability.")],
+    },
 }
 PRICE_PERIODS = ["per month", "per night", "per day", "per year", "total price", "per square foot"]
 
@@ -401,6 +604,16 @@ def init_db() -> None:
                 "last_visit_at": "TEXT NOT NULL DEFAULT ''",
                 "contact_name": "TEXT NOT NULL DEFAULT ''",
                 "contact_phone": "TEXT NOT NULL DEFAULT ''",
+                "traffic_class": "TEXT NOT NULL DEFAULT 'legacy_unknown'",
+                "network_key": "TEXT NOT NULL DEFAULT ''",
+                "ua_hash": "TEXT NOT NULL DEFAULT ''",
+                "user_agent": "TEXT NOT NULL DEFAULT ''",
+                "engaged_at": "TEXT NOT NULL DEFAULT ''",
+            },
+            "visitor_events": {
+                "traffic_class": "TEXT NOT NULL DEFAULT 'legacy_unknown'",
+                "network_key": "TEXT NOT NULL DEFAULT ''",
+                "ua_hash": "TEXT NOT NULL DEFAULT ''",
             },
         }
         for table, columns in migrations.items():
@@ -408,6 +621,10 @@ def init_db() -> None:
             for column, declaration in columns.items():
                 if column not in present:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_visitor_sessions_traffic ON visitor_sessions(traffic_class, last_seen)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_visitor_sessions_engaged ON visitor_sessions(engaged_at, traffic_class, last_seen)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_visitor_events_traffic_time ON visitor_events(traffic_class, created_at)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_visitor_events_network_time ON visitor_events(network_key, ua_hash, created_at)")
         for key, value in DEFAULT_SETTINGS.items():
             conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, str(value)))
         # Legacy discovery records are retained for audit/history but are not shown publicly.
@@ -544,17 +761,97 @@ def normalize_visitor_phone(value: str) -> str:
     return digits[:20]
 
 
+_AUTOMATED_UA_MARKERS = (
+    "bot", "crawler", "spider", "slurp", "google-inspectiontool", "googleother", "google-extended",
+    "facebookexternalhit", "meta-externalagent", "facebookcatalog", "twitterbot", "linkedinbot",
+    "telegrambot", "applebot", "applebot-extended", "gptbot", "oai-searchbot",
+    "chatgpt-user", "perplexitybot", "claudebot", "bytespider", "petalbot", "semrushbot",
+    "ahrefsbot", "mj12bot", "bingpreview", "duckduckbot", "yandexbot", "baiduspider",
+    "amazonbot", "cohere-ai", "diffbot", "archive.org_bot", "curl/", "wget/",
+    "python-requests", "python-urllib", "httpx/", "scrapy", "headlesschrome", "phantomjs",
+    "selenium", "playwright", "puppeteer", "lighthouse", "pagespeedinsights",
+    "uptimerobot", "pingdom", "statuscake", "site24x7", "newrelicpinger", "datadog",
+    "k6/", "locust", "artillery", "postmanruntime", "insomnia/", "go-http-client",
+    "okhttp/", "java/", "monitoring", "healthcheck", "render-"
+)
+
+
+def is_known_crawler(user_agent: str) -> bool:
+    """Recognise common search, social-preview, AI and scripted clients."""
+    ua = (user_agent or "").casefold()
+    return bool(ua and any(marker in ua for marker in _AUTOMATED_UA_MARKERS))
+
+
+def classify_request_traffic() -> str:
+    """Conservative initial classification; burst patterns are checked after each page view."""
+    ua = (request.headers.get("User-Agent") or "").strip()
+    if request.headers.get("CF-Verified-Bot", "").casefold() == "true":
+        return "crawler"
+    try:
+        score = int(request.headers.get("CF-Bot-Score", ""))
+        if score <= 10:
+            return "crawler"
+        if score <= 20:
+            return "suspected_automation"
+    except (TypeError, ValueError):
+        pass
+    if is_known_crawler(ua):
+        return "crawler"
+    if not ua:
+        return "suspected_automation"
+    return "human_candidate"
+
+
+def request_fingerprints() -> tuple[str, str]:
+    """Return privacy-preserving keyed network and user-agent fingerprints."""
+    address = request.remote_addr or "unknown"
+    if address == "unknown":
+        network_key = ""
+    else:
+        network_key = hmac.new(app.secret_key.encode("utf-8"), ("traffic:" + address).encode("utf-8", "ignore"), hashlib.sha256).hexdigest()
+    ua = re.sub(r"\s+", " ", (request.headers.get("User-Agent") or "").strip().casefold())[:500]
+    ua_hash = hashlib.sha256(ua.encode("utf-8", "ignore")).hexdigest() if ua else ""
+    return network_key, ua_hash
+
+
+def device_label(user_agent: str, traffic_class: str = "human_candidate") -> str:
+    if traffic_class == "crawler":
+        return "Known crawler / preview bot"
+    if traffic_class == "suspected_automation":
+        return "Suspected automated client"
+    ua = (user_agent or "").lower()
+    if "iphone" in ua:
+        return "iPhone browser"
+    if "ipad" in ua:
+        return "iPad browser"
+    if "android" in ua and "mobile" in ua:
+        return "Android phone browser"
+    if "android" in ua:
+        return "Android tablet / device"
+    if any(token in ua for token in ("mobile", "windows phone")):
+        return "Mobile browser"
+    if any(token in ua for token in ("windows", "macintosh", "x11", "linux", "cros")):
+        return "Desktop browser"
+    return "Browser (device unclear)"
+
+
 @app.before_request
 def prepare_request():
     if not session.get("csrf_token"):
         session["csrf_token"] = secrets.token_urlsafe(24)
-    # A first-party cookie keeps the same anonymous browser identifier across
-    # ordinary closes/reopens. It does not reveal a phone number or a real identity.
-    stable_key = request.cookies.get("pm_visitor", "").strip()
-    if not stable_key or len(stable_key) > 100:
-        stable_key = session.get("visitor_key") or secrets.token_urlsafe(24)
-    g.visitor_key = stable_key
-    session["visitor_key"] = stable_key
+    g.traffic_class = classify_request_traffic()
+    g.network_key, g.ua_hash = request_fingerprints()
+    g.user_agent = (request.headers.get("User-Agent") or "")[:500]
+    # Crawlers get a deterministic non-cookie identity so a crawler that ignores
+    # cookies cannot manufacture a fresh "person" on every request.
+    if g.traffic_class == "crawler":
+        g.visitor_key = "crawler-" + (g.network_key[:24] if g.network_key else g.ua_hash[:24])
+    else:
+        stable_key = request.cookies.get("pm_visitor", "").strip()
+        if not stable_key or len(stable_key) > 100:
+            stable_key = session.get("visitor_key") or secrets.token_urlsafe(24)
+        g.visitor_key = stable_key
+        session["visitor_key"] = stable_key
     if request.method == "POST":
         expected = session.get("csrf_token", "")
         supplied = request.form.get("csrf_token", "") or request.headers.get("X-CSRFToken", "")
@@ -565,6 +862,7 @@ def prepare_request():
             maybe_daily_backup()
         except Exception:
             pass
+
 
 
 def audit(action: str, target_type: str = "", target_id: str | int = "", details: str = "") -> None:
@@ -748,80 +1046,89 @@ def is_public_listing(row) -> bool:
 
 
 def log_event(event_type: str, path: str, details: str = "") -> None:
+    """Log meaningful events only for likely-human requests; burst flags can reclassify them."""
     try:
+        traffic_class = getattr(g, "traffic_class", "legacy_unknown")
+        if traffic_class != "human_candidate":
+            return
         user = get_current_user()
-        visitor_key = current_visitor_key()
         get_db().execute(
-            "INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at) VALUES(?,?,?,?,?,?)",
-            (visitor_key, user["id"] if user else None, event_type, path[:500], details[:1500], now_iso()),
+            "INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at,traffic_class,network_key,ua_hash) VALUES(?,?,?,?,?,?,?,?,?)",
+            (current_visitor_key(), user["id"] if user else None, event_type, path[:500], details[:1500], now_iso(), traffic_class,
+             getattr(g, "network_key", ""), getattr(g, "ua_hash", "")),
         )
     except Exception as exc:
         print(f"Visitor event not recorded: {exc}")
 
 
-def device_label(user_agent: str) -> str:
-    ua = (user_agent or "").lower()
-    if "iphone" in ua:
-        return "iPhone"
-    if "ipad" in ua:
-        return "iPad"
-    if "android" in ua and "mobile" in ua:
-        return "Android phone"
-    if "android" in ua:
-        return "Android tablet / device"
-    if any(token in ua for token in ("mobile", "windows phone")):
-        return "Mobile browser"
-    if ua:
-        return "Desktop browser"
-    return "Unknown"
-
-
-_AUTOMATED_UA_MARKERS = (
-    "bot", "crawler", "spider", "slurp", "google-inspectiontool", "googleother",
-    "facebookexternalhit", "twitterbot", "linkedinbot", "whatsapp", "telegrambot",
-    "applebot", "gptbot", "oai-searchbot", "chatgpt-user", "perplexitybot",
-    "claudebot", "bytespider", "petalbot", "semrushbot", "ahrefsbot", "mj12bot",
-    "curl/", "wget/", "python-requests", "httpx/", "scrapy",
-)
-
-
-def is_known_crawler(user_agent: str) -> bool:
-    """Recognise common crawler and scripted-client user agents for traffic reporting only."""
-    ua = (user_agent or "").casefold()
-    return bool(ua and any(marker in ua for marker in _AUTOMATED_UA_MARKERS))
-
-
 @app.after_request
 def record_page_view(response):
+    response.headers.setdefault("X-PataMahali-Build", "seo-analytics-v2-20261222")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
     if request.path.startswith(("/manage-admin", ADMIN_ROOT, "/partner/", "/login", "/join")):
         response.headers["Cache-Control"] = "no-store"
-    if request.method == "GET" and response.status_code < 400 and request.endpoint not in {
-        "static", "manifest", "service_worker", "icon_svg", "robots_txt", "sitemap_xml", "qr_platform", "listing_qr", "promo_media"
-    }:
+    ignored_endpoints = {
+        "static", "manifest", "service_worker", "icon_svg", "robots_txt", "sitemap_xml",
+        "qr_platform", "site_qr", "listing_qr", "promo_media", "listing_media", "branding_media"
+    }
+    # Count public HTML page requests only. Do not count images, APIs, manifests,
+    # service workers, downloads or admin endpoints as visits.
+    track_page = (
+        request.method == "GET" and response.status_code < 400 and response.mimetype == "text/html"
+        and request.endpoint not in ignored_endpoints
+        and not request.path.startswith(("/manage-admin", ADMIN_ROOT, "/api/", "/partner/"))
+    )
+    if track_page:
         try:
+            conn = get_db()
             user = get_current_user()
-            visitor_key = current_visitor_key()
             now = datetime.now(timezone.utc)
             now_text = now.replace(microsecond=0).isoformat()
-            existing = get_db().execute("SELECT * FROM visitor_sessions WHERE visitor_key=?", (visitor_key,)).fetchone()
-            role = "administrator" if user and user["role"] == "admin" else (
-                "partner" if user and user["role"] in {"owner", "agent", "host", "business"} else
-                "house seeker" if user and user["role"] == "seeker" else
-                "crawler" if is_known_crawler(request.headers.get("User-Agent", "")) else "visitor"
-            )
+            visitor_key = current_visitor_key()
+            traffic_class = getattr(g, "traffic_class", "suspected_automation")
+            if user and user["role"] == "admin":
+                role = "administrator"
+                traffic_class = "administrator"
+            elif user and user["role"] in {"owner", "agent", "host", "business"}:
+                role = "partner"
+                traffic_class = "human_candidate"
+            elif user and user["role"] == "seeker":
+                role = "house seeker"
+                traffic_class = "human_candidate"
+            elif traffic_class == "crawler":
+                role = "crawler"
+            elif traffic_class == "suspected_automation":
+                role = "suspected_automation"
+            else:
+                role = "visitor"
+            network_key = getattr(g, "network_key", "")
+            ua_hash = getattr(g, "ua_hash", "")
+            user_agent = getattr(g, "user_agent", "")
             referrer = ""
             if request.referrer:
                 try:
-                    referrer = urlparse(request.referrer).netloc[:200]
+                    parsed_referrer = urlparse(request.referrer)
+                    ref_host = (parsed_referrer.hostname or "").casefold().removeprefix("www.")
+                    current_host = (request.host.split(":", 1)[0] or "").casefold().removeprefix("www.")
+                    # Keep only off-site attribution. Internal navigation must not
+                    # overwrite a direct/hidden visit with this site's own hostname.
+                    if ref_host and ref_host != current_host:
+                        referrer = (parsed_referrer.netloc or "")[:200]
                 except Exception:
                     referrer = ""
             account_phone = normalize_visitor_phone(user["phone"] or "") if user else ""
             account_name = (user["full_name"] or "") if user else ""
+            existing = conn.execute("SELECT * FROM visitor_sessions WHERE visitor_key=?", (visitor_key,)).fetchone()
             if existing:
+                # Once a browser-like client has crossed the automation burst threshold,
+                # keep that classification for this visitor key. Do not let its next
+                # page request reset the record to a human candidate.
+                if existing["traffic_class"] == "suspected_automation" and not user:
+                    traffic_class = "suspected_automation"
+                    role = "suspected_automation"
                 try:
                     last_seen_dt = datetime.fromisoformat(existing["last_seen"])
                     new_visit = (now - last_seen_dt) > timedelta(minutes=30)
@@ -831,32 +1138,59 @@ def record_page_view(response):
                 last_visit_at = now_text if new_visit or not existing["last_visit_at"] else existing["last_visit_at"]
                 known_phone = account_phone or existing["contact_phone"] or ""
                 known_name = account_name or existing["contact_name"] or ""
-                # Admin page visits are not counted as public visits. Existing admin browsers are
-                # still updated so they remain labelled as administration traffic.
-                get_db().execute(
-                    "UPDATE visitor_sessions SET user_id=?,role=?,last_seen=?,last_path=?,referrer=?,device=?,page_views=page_views+1,visit_count=?,last_visit_at=?,contact_phone=?,contact_name=? WHERE visitor_key=?",
-                    (user["id"] if user else existing["user_id"], role, now_text, request.path[:500], referrer, device_label(request.headers.get("User-Agent", "")), visit_count, last_visit_at, known_phone, known_name, visitor_key),
+                conn.execute(
+                    "UPDATE visitor_sessions SET user_id=?,role=?,last_seen=?,last_path=?,referrer=CASE WHEN referrer='' THEN ? ELSE referrer END,device=?,page_views=page_views+1,visit_count=?,last_visit_at=?,contact_phone=?,contact_name=?,traffic_class=?,network_key=?,ua_hash=?,user_agent=? WHERE visitor_key=?",
+                    (user["id"] if user else existing["user_id"], role, now_text, request.path[:500], referrer,
+                     device_label(user_agent, traffic_class), visit_count, last_visit_at, known_phone, known_name,
+                     traffic_class, network_key, ua_hash, user_agent, visitor_key),
                 )
             else:
-                get_db().execute(
-                    "INSERT INTO visitor_sessions(visitor_key,user_id,role,first_seen,last_seen,last_path,referrer,device,page_views,visit_count,last_visit_at,contact_phone,contact_name) VALUES(?,?,?,?,?,?,?,?,1,1,?,?,?)",
-                    (visitor_key, user["id"] if user else None, role, now_text, now_text, request.path[:500], referrer, device_label(request.headers.get("User-Agent", "")), now_text, account_phone, account_name),
+                conn.execute(
+                    "INSERT INTO visitor_sessions(visitor_key,user_id,role,first_seen,last_seen,last_path,referrer,device,page_views,visit_count,last_visit_at,contact_phone,contact_name,traffic_class,network_key,ua_hash,user_agent) VALUES(?,?,?,?,?,?,?,?,1,1,?,?,?,?,?,?,?)",
+                    (visitor_key, user["id"] if user else None, role, now_text, now_text, request.path[:500], referrer,
+                     device_label(user_agent, traffic_class), now_text, account_phone, account_name,
+                     traffic_class, network_key, ua_hash, user_agent),
                 )
-            get_db().execute(
-                "INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at) VALUES(?,?,?,?,?,?)",
-                (visitor_key, user["id"] if user else None, "page_view", request.path[:500], role, now_text),
+            conn.execute(
+                "INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at,traffic_class,network_key,ua_hash) VALUES(?,?,?,?,?,?,?,?,?)",
+                (visitor_key, user["id"] if user else None, "page_view", request.path[:500], role, now_text,
+                 traffic_class, network_key, ua_hash),
             )
+
+            # A high-volume sweep of many different public pages from one network
+            # and identical client fingerprint is treated as automation. Reclassify
+            # the preceding ten minutes too, so the threshold-crossing visitor does
+            # not leave the earlier crawler burst counted as people.
+            if traffic_class == "human_candidate" and network_key and ua_hash and role == "visitor":
+                window_start = (now - timedelta(minutes=10)).isoformat()
+                burst = conn.execute(
+                    "SELECT COUNT(*) AS hits,COUNT(DISTINCT visitor_key) AS browser_keys,COUNT(DISTINCT path) AS paths "
+                    "FROM visitor_events WHERE event_type='page_view' AND network_key=? AND ua_hash=? AND created_at>=?",
+                    (network_key, ua_hash, window_start),
+                ).fetchone()
+                if burst and burst["hits"] >= 30 and burst["browser_keys"] >= 24 and burst["paths"] >= 20:
+                    conn.execute(
+                        "UPDATE visitor_sessions SET role='suspected_automation',traffic_class='suspected_automation' "
+                        "WHERE network_key=? AND ua_hash=? AND last_seen>=? AND user_id IS NULL AND role='visitor'",
+                        (network_key, ua_hash, window_start),
+                    )
+                    conn.execute(
+                        "UPDATE visitor_events SET traffic_class='suspected_automation' "
+                        "WHERE network_key=? AND ua_hash=? AND created_at>=?",
+                        (network_key, ua_hash, window_start),
+                    )
         except Exception as exc:
             print(f"Visitor analytics not recorded: {exc}")
-    # Retain an anonymous first-party visitor key for 180 days so repeat visits
-    # from this browser do not inflate unique-visitor counts. Cookie is HttpOnly.
+    # Known crawlers and automated clients are not given the persistent visitor
+    # cookie. Human-candidate browsers keep a first-party identifier for repeat visits.
     stable_key = current_visitor_key()
-    if stable_key:
+    if stable_key and getattr(g, "traffic_class", "human_candidate") == "human_candidate":
         response.set_cookie(
             "pm_visitor", stable_key, max_age=180 * 24 * 60 * 60,
             httponly=True, secure=request.is_secure, samesite="Lax", path="/"
         )
     return response
+
 
 
 def safe_video_embed_url(value: str) -> str:
@@ -1080,10 +1414,92 @@ def _listing_search_text(row) -> str:
     )) + " " + category_label
 
 
+def _normalize_keyword_text(value: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", (value or "").casefold())).strip()
+
+
+def infer_category_from_query(value: str):
+    """Return (category, residual words) when a recognised property-intent phrase is present."""
+    normalized = _normalize_keyword_text(value)
+    if not normalized:
+        return None, value
+    padded = " " + normalized + " "
+    # Branded short-stay intent is unambiguous even when the query also contains
+    # generic words such as apartment, room or rental. PataMahali remains independent.
+    student_priority = ["student hostel", "student hostels", "student accommodation", "campus accommodation", "campus housing", "dormitory", "dormitories", "dorms", "hostel ya wanafunzi", "hosteli za wanafunzi", "hostel near campus", "hostels near campus", "accommodation for students", "mabweni karibu", "mabweni", "bweni", "bweni la wanafunzi"]
+    for phrase in sorted(student_priority, key=len, reverse=True):
+        normalized_phrase = _normalize_keyword_text(phrase)
+        if normalized_phrase and f" {normalized_phrase} " in padded:
+            residual = padded.replace(f" {normalized_phrase} ", " ", 1).strip()
+            residual = re.sub(r"\b(in|at|near|nearby|around|within|karibu|for|na|kwa|ya|wa|la|za|vya|me|my|area)\b", " ", residual)
+            return "residential", re.sub(r"\s+", " ", residual).strip()
+    short_stay_priority = ["booking.com", "booking com", "hotels.com", "tripadvisor stays", "agoda", "vrbo", "expedia", "trivago", "airbnb", "air bnb", "air-bnb", "air b and b", "air bee and bee", "bnb", "b and b", "hotel room", "hotel rooms", "hotel apartment", "guest house", "guesthouse", "guest room", "guest rooms", "hotels", "hotel", "lodge", "lodges", "motel", "motels", "homestay", "holiday home", "vacation rental", "short stay", "daily stay", "aibnb", "arbnb", "aribnb", "airbnd", "abnb"]
+    for phrase in sorted(short_stay_priority, key=len, reverse=True):
+        normalized_phrase = _normalize_keyword_text(phrase)
+        if normalized_phrase and f" {normalized_phrase} " in padded:
+            residual = padded.replace(f" {normalized_phrase} ", " ", 1).strip()
+            residual = re.sub(r"\b(in|at|near|nearby|around|within|for|na|kwa|ya|wa|la|za|vya|me|my|karibu|area|kenya|apartment|apartments|room|rooms|house|houses|home|homes|stay|stays|rental|rentals|accommodation|accommodations|booking|com|hotel|hotels|holiday|vacation|short|term|daily|nightly|cheap|cheapest|affordable|budget|low|cost|lowcost|bei|nafuu|gharama|furnished|unfurnished|bed|beds|bedroom|bedrooms|br|bath|baths|bathroom|bathrooms|one|two|three|four|five|six)\b", " ", residual)
+            return "short_stay", re.sub(r"\s+", " ", residual).strip()
+    matches = []
+    for category, aliases in SEARCH_ALIASES.items():
+        for alias in aliases:
+            phrase = _normalize_keyword_text(alias)
+            if phrase and f" {phrase} " in padded:
+                matches.append((len(phrase.split()), len(phrase), category, phrase))
+    if not matches:
+        return None, value
+    matches.sort(reverse=True)
+    _, _, category, phrase = matches[0]
+    residual = padded.replace(f" {phrase} ", " ", 1).strip()
+    residual = re.sub(r"\b(in|at|near|nearby|around|within|karibu|for|na|kwa|ya|wa|la|za|vya|me|my|property|properties|real|estate|listing|listings|portal|website|marketplace|finder|search|kenya|house|houses|home|homes|room|rooms|flat|flats|apartment|apartments|rental|rentals|accommodation|accommodations|to|let|lease|leased|rent|renting|available|vacant|wanted|looking|find|hire|kukodisha|kupangisha|kupanga|kodi|nyumba|keja|bedsit|bedsits|bedsitter|bedsitters|studio|studios|single|double|shared|cheap|cheapest|affordable|budget|low|cost|lowcost|bei|nafuu|gharama|furnished|unfurnished|bed|beds|bedroom|bedrooms|br|bath|baths|bathroom|bathrooms|one|two|three|four|five|six|half|quarter|sqm|square|metres|meters)\b", " ", residual)
+    residual = re.sub(r"\s+", " ", residual).strip()
+    return category, residual
+
+
+@app.route("/real-estate-kenya")
+@app.route("/rentals-kenya")
+@app.route("/airbnb-kenya")
+@app.route("/property-for-sale-kenya")
+@app.route("/land-for-sale-kenya")
+@app.route("/commercial-property-kenya")
+@app.route("/student-accommodation-kenya")
+@app.route("/hotels-guesthouses-kenya")
+@app.route("/warehouses-godowns-kenya")
+def seo_landing_page():
+    slug = request.path.strip("/")
+    config = SEO_LANDING_PAGES.get(slug)
+    if not config:
+        abort(404)
+    category = config["category"]
+    if category == "all":
+        listings = public_listings(limit=8)
+    elif slug == "student-accommodation-kenya":
+        listings = public_listings(
+            "l.category='residential' AND (lower(l.property_type) LIKE '%hostel%' OR lower(l.property_type) LIKE '%room%' OR lower(l.property_type) LIKE '%bedsit%' OR lower(l.title) LIKE '%hostel%' OR lower(l.title) LIKE '%student%' OR lower(l.description) LIKE '%student accommodation%')",
+            (), 8,
+        )
+    else:
+        listings = public_listings("l.category=?", (category,), 8)
+    return render_template(
+        "seo_landing.html", page=config, page_slug=slug, listings=listings,
+        canonical_url=public_base() + request.path,
+        category_search_url=url_for("homes") if category == "all" else url_for("homes", category=category),
+        county_url=url_for("places_index"),
+    )
+
+
 @app.route("/homes")
 def homes():
     q = request.args.get("q", "").strip()[:120]
     category = request.args.get("category", "residential").strip() or "residential"
+    inferred_category, residual_query = infer_category_from_query(q)
+    # The default residential tab should not trap people who type Airbnb, plots,
+    # shops or warehouses into the general search box.
+    if inferred_category and ("category" not in request.args or category == "residential"):
+        category = inferred_category
+        search_q = residual_query[:120]
+    else:
+        search_q = q
     property_type = request.args.get("type", "").strip()
     location = request.args.get("location", "").strip()[:120]
     min_price = request.args.get("min_price", "").strip()
@@ -1140,9 +1556,9 @@ def homes():
             min_beds = ""
     base_where = " AND ".join(base_clauses)
     clauses, params = list(base_clauses), list(base_params)
-    if q:
+    if search_q:
         clauses.append("(l.title LIKE ? OR l.description LIKE ? OR l.location_name LIKE ? OR l.landmarks LIKE ? OR l.property_type LIKE ? OR l.amenities LIKE ? OR l.water_quality LIKE ? OR l.county LIKE ? OR l.constituency LIKE ? OR l.ward LIKE ? OR l.local_area LIKE ?)")
-        params.extend([f"%{q}%"] * 11)
+        params.extend([f"%{search_q}%"] * 11)
     if location:
         clauses.append("(l.location_name LIKE ? OR l.landmarks LIKE ? OR l.county LIKE ? OR l.constituency LIKE ? OR l.ward LIKE ? OR l.local_area LIKE ?)")
         params.extend([f"%{location}%"] * 6)
@@ -1150,11 +1566,11 @@ def homes():
     results = public_listings(where, tuple(params), 300)
     fuzzy_used = False
     user_lat, user_lon = request.args.get("lat", ""), request.args.get("lon", "")
-    if not results and (q or location):
+    if not results and (search_q or location):
         # Search within other exact filters first. This handles common typos such as
         # "Ruyaka" for "Ruaka" and "apartmant" for "apartment".
         candidates = public_listings(base_where, tuple(base_params), 600)
-        search_text = " ".join(x for x in (q, location) if x)
+        search_text = " ".join(x for x in (search_q, location) if x)
         scored = []
         for candidate in candidates:
             score = _fuzzy_search_score(search_text, _listing_search_text(candidate))
@@ -1170,15 +1586,21 @@ def homes():
         except (ValueError, TypeError):
             user_lat, user_lon = "", ""
     details = {
-        "q": q, "category": category, "type": property_type, "location": location,
+        "q": q, "search_q": search_q, "category": category, "type": property_type, "location": location,
         "min_price": min_price, "max_price": max_price, "bedrooms": min_beds,
         "count": len(results), "fuzzy_used": fuzzy_used,
         "no_match": not bool(results), "sort_nearby": bool(user_lat and user_lon),
     }
     log_event("property_search", request.path, json.dumps(details))
+    category_canonicals = {
+        "residential": "/rentals-kenya", "short_stay": "/airbnb-kenya",
+        "commercial": "/commercial-property-kenya", "industrial": "/warehouses-godowns-kenya",
+        "land_sale": "/land-for-sale-kenya", "property_sale": "/property-for-sale-kenya",
+    }
+    canonical_url = public_base() + category_canonicals.get(category, "/homes")
     return render_template(
         "homes.html", listings=results, q=q, category=category, property_type=property_type,
-        location=location, min_price=min_price, max_price=max_price, bedrooms=min_beds,
+        canonical_url=canonical_url, location=location, min_price=min_price, max_price=max_price, bedrooms=min_beds,
         types=CATEGORY_META.get(category, {}).get("types", []),
         sorted_by_distance=bool(user_lat and user_lon), fuzzy_used=fuzzy_used,
         category_meta=category_meta,
@@ -1383,11 +1805,40 @@ def listing_detail(listing_id: int):
     except (ValueError, TypeError):
         posted_display = row["posted_at"][:10]
     rating_summary = get_db().execute("SELECT ROUND(AVG(stars),1) AS average,COUNT(*) AS count FROM ratings WHERE listing_id=?", (listing_id,)).fetchone()
+    image_urls = [url_for("listing_media", filename=name, _external=True) for name in listing_images(row)[:8]]
+    listing_jsonld = {
+        "@context": "https://schema.org", "@type": "RealEstateListing",
+        "name": row["title"],
+        "description": (row["property_type"] + " in " + row["location_name"] + ", Kenya. " +
+                        money(row["price_amount"]) + " " + row["price_period"] + ". " + (row["description"] or "")),
+        "url": url_for("listing_detail", listing_id=listing_id, _external=True),
+        "datePosted": row["posted_at"][:10] if row["posted_at"] else None,
+        "image": image_urls,
+        "about": {
+            "@type": "Residence", "name": row["title"],
+            "address": {"@type": "PostalAddress", "addressLocality": row["location_name"],
+                        "addressRegion": row["county"] or "", "addressCountry": "KE"},
+            "numberOfBedrooms": row["bedrooms"] if row["bedrooms"] else None,
+            "numberOfBathroomsTotal": row["bathrooms"] if row["bathrooms"] else None,
+        },
+        "offers": {
+            "@type": "Offer", "priceCurrency": "KES",
+            "availability": "https://schema.org/InStock",
+            "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut"
+                if row["category"] in {"residential", "short_stay", "commercial", "industrial"}
+                else "http://purl.org/goodrelations/v1#Sell",
+            "url": url_for("listing_detail", listing_id=listing_id, _external=True),
+            **({"price": row["price_amount"]} if row["price_amount"] is not None and float(row["price_amount"]) > 0 else {}),
+        },
+        "isPartOf": {"@type": "WebSite", "name": "PataMahali", "url": url_for("index", _external=True)},
+        "publisher": {"@type": "Organization", "name": "Toror Technology & Innovations Ltd",
+                      "url": "https://trorinovationstech.co.ke/"},
+    }
     my_rating = None
     viewer = get_current_user()
     if viewer and viewer["role"] == "seeker":
         my_rating = get_db().execute("SELECT stars,review FROM ratings WHERE listing_id=? AND reviewer_id=?", (listing_id, viewer["id"])).fetchone()
-    return render_template("listing_detail.html", listing=row, images=listing_images(row), category=CATEGORY_META.get(row["category"], CATEGORY_META["residential"]), posted_display=posted_display, rating_summary=rating_summary, my_rating=my_rating)
+    return render_template("listing_detail.html", listing=row, images=listing_images(row), listing_jsonld=listing_jsonld, category=CATEGORY_META.get(row["category"], CATEGORY_META["residential"]), posted_display=posted_display, rating_summary=rating_summary, my_rating=my_rating)
 
 
 @app.post("/listing/<int:listing_id>/rate")
@@ -1954,10 +2405,10 @@ def admin_dashboard():
         "partners_pending": conn.execute("SELECT COUNT(*) FROM users WHERE role IN ('owner','agent','host','business') AND verified=0 AND suspended=0").fetchone()[0],
         "interests": conn.execute("SELECT COUNT(*) FROM interests").fetchone()[0],
         "reports": conn.execute("SELECT COUNT(*) FROM reports WHERE status='open'").fetchone()[0],
-        "visitors_today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
+        "visitors_today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.traffic_class='human_candidate' AND v.traffic_class='human_candidate' AND v.engaged_at!='' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner') AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
     }
     listings = conn.execute("SELECT l.*,u.full_name AS partner_name,u.business_name FROM listings l JOIN users u ON u.id=l.owner_id ORDER BY l.posted_at DESC LIMIT 8").fetchall()
-    latest_events = conn.execute("SELECT * FROM visitor_events ORDER BY id DESC LIMIT 10").fetchall()
+    latest_events = conn.execute("SELECT e.* FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE v.engaged_at!='' AND v.traffic_class='human_candidate' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner') ORDER BY e.id DESC LIMIT 10").fetchall()
     return render_template("admin_dashboard.html", stats=stats, listings=listings, events=latest_events)
 
 
@@ -2431,9 +2882,27 @@ def admin_report_action(report_id):
 @admin_required
 def admin_analytics():
     conn = get_db()
-    sessions = conn.execute("SELECT v.*,COALESCE(NULLIF(u.full_name,''),NULLIF(v.contact_name,'')) AS full_name,u.business_name,COALESCE(NULLIF(u.phone,''),NULLIF(v.contact_phone,'')) AS account_phone FROM visitor_sessions v LEFT JOIN users u ON v.user_id=u.id WHERE v.role NOT IN ('administrator','crawler') ORDER BY v.last_seen DESC LIMIT 250").fetchall()
-    top_pages = conn.execute("SELECT e.path,COUNT(*) AS hits,COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) AS visitors FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE '/manage-admin%' AND e.path NOT LIKE ? GROUP BY e.path ORDER BY hits DESC LIMIT 15", (ADMIN_ROOT + '%',)).fetchall()
-    search_events = conn.execute("SELECT details,created_at FROM visitor_events WHERE event_type='property_search' ORDER BY id DESC LIMIT 1500").fetchall()
+    human_filter = "v.traffic_class='human_candidate' AND v.engaged_at!='' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner')"
+    sessions = conn.execute(
+        "SELECT v.*,COALESCE(NULLIF(u.full_name,''),NULLIF(v.contact_name,'')) AS full_name,u.business_name,"
+        "COALESCE(NULLIF(u.phone,''),NULLIF(v.contact_phone,'')) AS account_phone "
+        "FROM visitor_sessions v LEFT JOIN users u ON v.user_id=u.id "
+        "WHERE v.traffic_class='human_candidate' AND v.engaged_at!='' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner') "
+        "ORDER BY v.last_seen DESC LIMIT 250"
+    ).fetchall()
+    top_pages = conn.execute(
+        "SELECT e.path,COUNT(*) AS hits,COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone "
+        "WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) AS visitors "
+        "FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key "
+        "WHERE e.event_type='page_view' AND e.traffic_class='human_candidate' AND " + human_filter +
+        " AND e.path NOT LIKE '/manage-admin%' AND e.path NOT LIKE ? GROUP BY e.path ORDER BY hits DESC LIMIT 15",
+        (ADMIN_ROOT + '%',),
+    ).fetchall()
+    search_events = conn.execute(
+        "SELECT e.details,e.created_at FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key "
+        "WHERE e.event_type='property_search' AND e.traffic_class='human_candidate' AND " + human_filter +
+        " ORDER BY e.id DESC LIMIT 1500"
+    ).fetchall()
     popular_counter, failed_counter = Counter(), Counter()
     popular_meta, failed_meta = {}, {}
     for event in search_events:
@@ -2445,30 +2914,51 @@ def admin_analytics():
         query_label = " · ".join(parts) or "Browse all places"
         normalized = re.sub(r"\s+", " ", query_label.casefold()).strip()
         popular_counter[normalized] += 1
-        popular_meta[normalized] = {"label": query_label, "latest": event["created_at"], "count": data.get("count", 0)}
+        if normalized not in popular_meta:
+            popular_meta[normalized] = {"label": query_label, "latest": event["created_at"], "count": data.get("count", 0)}
         if bool(data.get("no_match")) or int(data.get("count", 0) or 0) == 0:
             failed_counter[normalized] += 1
-            failed_meta[normalized] = {"label": query_label, "latest": event["created_at"]}
+            if normalized not in failed_meta:
+                failed_meta[normalized] = {"label": query_label, "latest": event["created_at"]}
     popular_searches = [{"label": popular_meta[key]["label"], "searches": count, "latest": popular_meta[key]["latest"], "last_count": popular_meta[key]["count"]} for key, count in popular_counter.most_common(12)]
     failed_searches = [{"label": failed_meta[key]["label"], "searches": count, "latest": failed_meta[key]["latest"]} for key, count in failed_counter.most_common(12)]
     now = datetime.now(timezone.utc)
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     active_after = (now - timedelta(minutes=15)).isoformat()
+    likely_human_sql = "traffic_class='human_candidate' AND engaged_at!='' AND role NOT IN ('administrator','crawler','suspected_automation','partner')"
     totals = {
-        "sessions": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler')").fetchone()[0],
-        "returning": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions v WHERE role NOT IN ('administrator','crawler') AND (visit_count>1 OR (contact_phone != '' AND contact_phone IN (SELECT contact_phone FROM visitor_sessions WHERE contact_phone != '' GROUP BY contact_phone HAVING COUNT(*)>1)) OR (user_id IS NOT NULL AND user_id IN (SELECT user_id FROM visitor_sessions WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1)))").fetchone()[0],
-        "shared": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND location_shared=1").fetchone()[0],
-        "today": conn.execute("SELECT COUNT(DISTINCT CASE WHEN v.contact_phone != '' THEN 'phone:' || v.contact_phone WHEN v.user_id IS NOT NULL THEN 'account:' || v.user_id ELSE 'browser:' || v.visitor_key END) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.details NOT IN ('administrator','crawler') AND v.role NOT IN ('administrator','crawler') AND e.path NOT LIKE ? AND e.path NOT LIKE '/manage-admin%' AND e.created_at>=?", (ADMIN_ROOT + '%', day_start)).fetchone()[0],
-        "crawlers": conn.execute("SELECT COUNT(DISTINCT v.visitor_key) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND v.role='crawler' AND e.created_at>=?", (day_start,)).fetchone()[0],
-        "active": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND last_seen>=?", (active_after,)).fetchone()[0],
-        "mobile": conn.execute("SELECT COUNT(DISTINCT CASE WHEN contact_phone != '' THEN 'phone:' || contact_phone WHEN user_id IS NOT NULL THEN 'account:' || user_id ELSE 'browser:' || visitor_key END) FROM visitor_sessions WHERE role NOT IN ('administrator','crawler') AND (device LIKE '%phone%' OR device LIKE '%Mobile%' OR device LIKE '%iPhone%' OR device LIKE '%iPad%' OR device LIKE '%Android%')").fetchone()[0],
-        "searches": conn.execute("SELECT COUNT(*) FROM visitor_events WHERE event_type='property_search'").fetchone()[0],
+        "sessions": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE " + likely_human_sql).fetchone()[0],
+        "returning": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE " + likely_human_sql + " AND visit_count>1").fetchone()[0],
+        "shared": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE " + likely_human_sql + " AND location_shared=1").fetchone()[0],
+        "today": conn.execute("SELECT COUNT(DISTINCT e.visitor_key) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='page_view' AND e.traffic_class='human_candidate' AND v.traffic_class='human_candidate' AND v.engaged_at!='' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner') AND e.created_at>=?", (day_start,)).fetchone()[0],
+        "crawlers": conn.execute("SELECT COUNT(DISTINCT visitor_key) FROM visitor_sessions WHERE traffic_class='crawler' AND last_seen>=?", (day_start,)).fetchone()[0],
+        "suspected": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE traffic_class='suspected_automation' AND last_seen>=?", (day_start,)).fetchone()[0],
+        "legacy": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE traffic_class='legacy_unknown'").fetchone()[0],
+        "unengaged": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE traffic_class='human_candidate' AND engaged_at='' AND role NOT IN ('administrator','partner') AND last_seen>=?", (day_start,)).fetchone()[0],
+        "active": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE " + likely_human_sql + " AND last_seen>=?", (active_after,)).fetchone()[0],
+        "mobile": conn.execute("SELECT COUNT(*) FROM visitor_sessions WHERE " + likely_human_sql + " AND device LIKE '%phone%'").fetchone()[0],
+        "searches": conn.execute("SELECT COUNT(*) FROM visitor_events e JOIN visitor_sessions v ON v.visitor_key=e.visitor_key WHERE e.event_type='property_search' AND e.traffic_class='human_candidate' AND v.traffic_class='human_candidate' AND v.engaged_at!='' AND v.role NOT IN ('administrator','crawler','suspected_automation','partner')").fetchone()[0],
         "no_results": sum(failed_counter.values()),
     }
-    return render_template("admin_analytics.html", sessions=sessions, top_pages=top_pages, popular_searches=popular_searches, failed_searches=failed_searches, totals=totals)
+    traffic_sources = conn.execute(
+        "SELECT CASE WHEN lower(referrer) LIKE '%google.%' THEN 'Google' "
+        "WHEN lower(referrer) LIKE '%bing.%' THEN 'Bing' "
+        "WHEN lower(referrer) LIKE '%facebook.%' OR lower(referrer) LIKE '%fb.%' THEN 'Facebook' "
+        "WHEN lower(referrer) LIKE '%instagram.%' THEN 'Instagram' "
+        "WHEN lower(referrer) LIKE '%tiktok.%' THEN 'TikTok' "
+        "WHEN lower(referrer) LIKE '%whatsapp.%' THEN 'WhatsApp' "
+        "WHEN referrer='' THEN 'Direct / referrer hidden' ELSE referrer END AS source, "
+        "COUNT(*) AS browsers FROM visitor_sessions WHERE " + likely_human_sql +
+        " GROUP BY source ORDER BY browsers DESC LIMIT 10"
+    ).fetchall()
+    return render_template("admin_analytics.html", sessions=sessions, top_pages=top_pages,
+        popular_searches=popular_searches, failed_searches=failed_searches, traffic_sources=traffic_sources, totals=totals)
+
 
 @app.post("/api/location")
 def save_opt_in_location():
+    if getattr(g, "traffic_class", "suspected_automation") != "human_candidate":
+        return jsonify({"ok": False, "error": "Location sharing is available to normal browser sessions only."}), 403
     payload = request.get_json(silent=True) or {}
     if payload.get("consent") is not True:
         return jsonify({"ok": False, "error": "Explicit location consent is required."}), 400
@@ -2487,9 +2977,43 @@ def save_opt_in_location():
         conn.execute("UPDATE visitor_sessions SET latitude_approx=?,longitude_approx=?,location_shared=1,user_id=?,last_seen=? WHERE visitor_key=?", (lat, lon, user["id"] if user else None, now_iso(), key))
     else:
         role = "partner" if user and user["role"] in {"owner", "agent", "host", "business"} else "house seeker" if user and user["role"] == "seeker" else "visitor"
-        conn.execute("INSERT INTO visitor_sessions(visitor_key,user_id,role,first_seen,last_seen,last_path,device,page_views,latitude_approx,longitude_approx,location_shared) VALUES(?,?,?,?,?,?,?,?,?,?,1)", (key, user["id"] if user else None, role, now_iso(), now_iso(), request.referrer or "/", device_label(request.headers.get("User-Agent", "")), 0, lat, lon))
-    conn.execute("INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at) VALUES(?,?,?,?,?,?)", (key, user["id"] if user else None, "location_shared_with_consent", request.path, "Approximate coordinates rounded to 3 decimal places", now_iso()))
+        conn.execute("INSERT INTO visitor_sessions(visitor_key,user_id,role,first_seen,last_seen,last_path,device,page_views,latitude_approx,longitude_approx,location_shared,traffic_class,network_key,ua_hash,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?,1,'human_candidate',?,?,?)", (key, user["id"] if user else None, role, now_iso(), now_iso(), request.referrer or "/", device_label(request.headers.get("User-Agent", "")), 0, lat, lon, getattr(g,"network_key",""), getattr(g,"ua_hash",""), getattr(g,"user_agent","")))
+    conn.execute("INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at,traffic_class,network_key,ua_hash) VALUES(?,?,?,?,?,?,?,?,?)", (key, user["id"] if user else None, "location_shared_with_consent", request.path, "Approximate coordinates rounded to 3 decimal places", now_iso(), "human_candidate", getattr(g,"network_key",""), getattr(g,"ua_hash","")))
     return jsonify({"ok": True, "latitude": lat, "longitude": lon})
+
+
+@app.post("/api/visitor-engagement")
+def record_visitor_engagement():
+    """Mark a browser session only after a real page interaction is observed client-side."""
+    if getattr(g, "traffic_class", "suspected_automation") != "human_candidate":
+        return jsonify({"ok": False}), 403
+    # Restrict this endpoint to a same-origin browser request; CSRF is also checked
+    # globally in prepare_request for every POST request.
+    origin = request.headers.get("Origin", "")
+    if origin and urlparse(origin).netloc.casefold() != request.host.casefold():
+        return jsonify({"ok": False}), 403
+    payload = request.get_json(silent=True) or {}
+    interaction = str(payload.get("interaction", "")).casefold()
+    if interaction not in {"pointer", "touch", "keyboard", "form"}:
+        return jsonify({"ok": False}), 400
+    key = current_visitor_key()
+    if not key:
+        return jsonify({"ok": False}), 400
+    conn = get_db()
+    now = now_iso()
+    updated = conn.execute(
+        "UPDATE visitor_sessions SET engaged_at=CASE WHEN engaged_at='' THEN ? ELSE engaged_at END "
+        "WHERE visitor_key=? AND traffic_class='human_candidate' AND role NOT IN ('administrator','crawler','suspected_automation')",
+        (now, key),
+    ).rowcount
+    if updated:
+        conn.execute(
+            "INSERT INTO visitor_events(visitor_key,user_id,event_type,path,details,created_at,traffic_class,network_key,ua_hash) "
+            "SELECT visitor_key,user_id,'browser_engagement',last_path,?,?,'human_candidate',network_key,ua_hash "
+            "FROM visitor_sessions WHERE visitor_key=? AND engaged_at=?",
+            ("On-page interaction: " + interaction, now, key, now),
+        )
+    return jsonify({"ok": bool(updated)})
 
 
 @app.route("/manage-admin/boost-requests")
@@ -2882,17 +3406,31 @@ def icon_svg():
 @app.route("/robots.txt")
 def robots_txt():
     base = public_base()
-    return app.response_class(f"User-agent: *\nDisallow: {ADMIN_ROOT}\nDisallow: /manage-admin/\nDisallow: /partner/\nDisallow: /login\nDisallow: /join\nSitemap: {base}/sitemap.xml\n", mimetype="text/plain")
+    return app.response_class(
+        f"User-agent: *\nDisallow: {ADMIN_ROOT}\nDisallow: /manage-admin\nDisallow: /partner/\nDisallow: /login\nDisallow: /join\n"
+        f"Sitemap: {base}/sitemap.xml\n",
+        mimetype="text/plain",
+    )
 
 
 @app.route("/sitemap.xml")
 def sitemap_xml():
     from xml.sax.saxutils import escape
     base = public_base()
-    urls = {base + "/": {"lastmod": now_iso()[:10], "images": []},
-            base + "/homes": {"lastmod": now_iso()[:10], "images": []},
-            base + "/partners": {"lastmod": now_iso()[:10], "images": []},
-            base + "/places": {"lastmod": now_iso()[:10], "images": []}}
+    # Use deployed content-file timestamps for editorial pages; do not claim that
+    # every page was modified on every sitemap request.
+    content_files = [
+        BASE_DIR / "app.py", BASE_DIR / "templates" / "base.html",
+        BASE_DIR / "templates" / "index.html", BASE_DIR / "templates" / "seo_landing.html",
+        BASE_DIR / "templates" / "place_page.html",
+    ]
+    mtimes = [path.stat().st_mtime for path in content_files if path.exists()]
+    site_content_lastmod = datetime.fromtimestamp(max(mtimes), timezone.utc).date().isoformat() if mtimes else now_iso()[:10]
+    urls = {base + "/": {"lastmod": site_content_lastmod, "images": []},
+            base + "/partners": {"lastmod": site_content_lastmod, "images": []},
+            base + "/places": {"lastmod": site_content_lastmod, "images": []}}
+    for seo_slug in SEO_LANDING_PAGES:
+        urls[base + "/" + seo_slug] = {"lastmod": site_content_lastmod, "images": []}
     rows = public_listings(limit=10000)
     live_counties, live_constituencies = set(), set()
     for row in rows:
@@ -2930,15 +3468,28 @@ def sitemap_xml():
 def llms_txt():
     base = public_base()
     body = [
-        f"# {setting('site_name', 'PataMahali')}",
-        "", setting("site_description", "Kenya property discovery and listings."),
-        "", "PataMahali is a Kenya property marketplace operated by Toror Technology & Innovations Ltd.",
-        "Official operator website: https://trorinovationstech.co.ke/",
+        f"# {setting('site_name', 'PataMahali')} — Kenya property marketplace",
+        "", "PataMahali is an independent Kenyan property discovery marketplace operated by Toror Technology & Innovations Ltd.",
+        "Official company website: https://trorinovationstech.co.ke/",
+        "People can use PataMahali to discover rentals, houses and apartments for sale, land and plots, Airbnb-style accommodation, hotels, guest houses, shops, offices, warehouses and godowns across Kenya.",
         "## Core pages", f"- Home: {base}/", f"- Search properties: {base}/homes",
+        f"- Houses for rent / nyumba za kupanga: {base}/rentals-kenya",
+        f"- Airbnb-style stays / short-term accommodation: {base}/airbnb-kenya",
+        f"- Houses and property for sale / nyumba za kuuza: {base}/property-for-sale-kenya",
+        f"- Land and plots / viwanja and mashamba: {base}/land-for-sale-kenya",
+        f"- Shops, offices and commercial spaces: {base}/commercial-property-kenya",
+        f"- Student hostels and campus rentals: {base}/student-accommodation-kenya",
+        f"- Hotels and guest houses: {base}/hotels-guesthouses-kenya",
+        f"- Warehouses and godowns / maghala: {base}/warehouses-godowns-kenya",
         f"- All counties and place directory: {base}/places", f"- Property partners: {base}/partners",
-        "", "## Location coverage", "The directory includes all 47 Kenyan counties and their 290 constituencies, plus curated ward, estate, town, road and locality links where available. Exact localities can also be entered by property owners.",
-        "", "## Listing trust", "Live listings are either submitted by a property partner or imported with documented permission to republish the property details and photographs. Imported listings are published only after staff check reuse permission, contact authority, the property location and current availability. Listing pages are removed from current search when availability is not reconfirmed within the freshness period.",
-        "", "## Contact", f"- Site: {base}/", f"- Privacy: {base}/privacy", f"- Terms: {base}/terms", ""
+        "", "## Search vocabulary", "Rental searches include houses for rent, house to let, rooms to let, room for rent, apartments, flats, bedsitters, bedsits, studios, bachelor flats, maisonettes, townhouses, duplexes, single rooms, shared accommodation, SQs, DSQs, student hostels, furnished and unfurnished homes, rent house, rental homes, nyumba za kupanga, nyumba za kukodisha, nyumba za kukodi, nyumba za kupangisha, vyumba vya kupanga, chumba cha kupanga, kupanga nyumba, kukodisha nyumba and kupangisha.",
+        "Short-stay searches include Airbnb-style stays, airbnb, air bnb, BnB, bed and breakfast, short stays, daily rentals, nightly stays, hotels, hoteli, hotel rooms, lodges, motels, guest houses, nyumba za wageni, hostels, resorts, homestays, holiday homes, vacation rentals, furnished rooms, serviced apartments, malazi and sehemu za kukaa.",
+        "Property sales include houses for sale, homes to buy, apartments, flats, villas, maisonettes, duplexes, bungalows, buildings, real estate, nyumba za kuuza, nyumba za kuuzwa, nyumba za kununua and mali isiyohamishika.",
+        "Land searches include land for sale, plots, plot of land, kiwanja, viwanja, shamba, mashamba, acreage and ardhi. Commercial searches include shops, shop to let, retail units, duka, maduka, offices, ofisi, business premises, stalls and biashara. Industrial searches include godowns, warehouses, storage units, factory space, ghala and maghala.",
+        "Student accommodation includes university and college hostels, campus housing, shared rooms, student bedsitters and rentals near schools and campuses.",
+        "## Location coverage", "The place directory includes Kenya's 47 counties and 290 constituencies, plus ward, estate, town, road and locality links where available. Searchers can enter a more specific location in the property finder.",
+        "## Listing trust", "Live listings are submitted by property partners or imported only where the platform has documented permission to republish the property details and photographs. Imported listings are published only after staff check reuse permission, contact authority, property location and current availability. Advertised prices and availability must be reconfirmed with the listed owner or authorised agent.",
+        "## Contact", f"- Site: {base}/", f"- Privacy: {base}/privacy", f"- Terms: {base}/terms", ""
     ]
     return app.response_class("\n".join(body), mimetype="text/plain")
 

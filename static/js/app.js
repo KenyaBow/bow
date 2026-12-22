@@ -83,6 +83,30 @@
     });
   });
 
+  // Count only browser sessions that demonstrate a user interaction. Server-side
+  // page requests without an interaction remain unconfirmed and are not presented
+  // in the admin dashboard as likely-human engagement. This is a quality signal,
+  // not identity verification: sophisticated automation can still imitate users.
+  let engagementSent = false;
+  const markEngaged = (interaction) => {
+    if (engagementSent || document.visibilityState === 'hidden' || !window.APP_CSRF) return;
+    engagementSent = true;
+    fetch('/api/visitor-engagement', {
+      method: 'POST', credentials: 'same-origin', keepalive: true,
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.APP_CSRF},
+      body: JSON.stringify({interaction})
+    }).catch(() => { engagementSent = false; });
+  };
+  const engagementReadyAt = Date.now() + 1800;
+  const onHumanGesture = (kind) => {
+    if (Date.now() < engagementReadyAt) return;
+    markEngaged(kind);
+  };
+  document.addEventListener('pointerdown', () => onHumanGesture('pointer'), {passive: true});
+  document.addEventListener('touchstart', () => onHumanGesture('touch'), {passive: true});
+  document.addEventListener('keydown', () => onHumanGesture('keyboard'));
+  document.addEventListener('submit', () => onHumanGesture('form'), {capture: true});
+
   const postLocation = async (latitude, longitude) => {
     const response = await fetch('/api/location', {
       method: 'POST', credentials: 'same-origin',

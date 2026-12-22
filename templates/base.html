@@ -7,13 +7,13 @@
   <meta name="application-name" content="PataMahali">
   <meta name="author" content="Toror Technology &amp; Innovations Ltd">
   <meta name="publisher" content="Toror Technology &amp; Innovations Ltd">
-  <meta property="og:site_name" content="PataMahali">
+  <meta property="og:site_name" content="PataMahali"><meta property="og:locale" content="en_KE"><meta name="application-url" content="https://trorinovationstech.co.ke/">
   <script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'Organization','name':'Toror Technology & Innovations Ltd','url':'https://trorinovationstech.co.ke/','brand':{'@type':'Brand','name':'PataMahali'},'makesOffer':{'@type':'Offer','itemOffered':{'@type':'Service','name':'PataMahali property marketplace','areaServed':{'@type':'Country','name':'Kenya'}}}}|tojson }}</script>
-  <meta name="description" content="{% block meta_description %}{{ site_settings.get('site_description', 'Find homes, stays, shops, warehouses and property with clear details.') }}{% endblock %}">
+  <meta name="description" content="{% block meta_description %}{{ site_settings.get('site_description', 'Find houses for rent, apartments, bedsitters, Airbnb-style stays, land and property for sale, shops and offices across Kenya on PataMahali.') }}{% endblock %}">
   <link rel="manifest" href="{{ url_for('manifest') }}">
   {% if site_settings.get('site_logo') %}<link rel="icon" href="{{ url_for('branding_media', filename=site_settings.get('site_logo')) }}">{% else %}<link rel="icon" href="{{ url_for('icon_svg') }}" type="image/svg+xml">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261222a') }}">
-  <title>{% block title %}{{ site_settings.get('site_name', 'PataMahali') }} · Find the right place{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261222b') }}">
+  <title>{% block title %}{{ site_settings.get('site_name', 'PataMahali') }} Kenya | Property, Rentals & Accommodation{% endblock %}</title>
   <style>:root{--brand:{{ site_settings.get('brand_primary','#102641') }};--accent:{{ site_settings.get('brand_accent','#C8A45D') }};}</style>
   {% block head %}{% endblock %}
 </head>
@@ -53,12 +53,14 @@
     {% if request.endpoint != 'homes' %}
     <nav class="main-nav" id="mainNav" data-nav aria-label="Site navigation">
       <div class="drawer-heading"><strong>Explore PataMahali</strong><span>Choose where to go</span></div>
-      {% if 'residential' in public_categories %}<a href="{{ url_for('homes', category='residential') }}">Rentals</a>{% endif %}
-      {% if 'short_stay' in public_categories %}<a href="{{ url_for('homes', category='short_stay') }}">Airbnb & short stays</a><a href="{{ url_for('homes', category='short_stay', type='Hotel room') }}">Hotels</a>{% endif %}
-      {% if 'commercial' in public_categories %}<a href="{{ url_for('homes', category='commercial') }}">Shops & offices</a>{% endif %}
-      {% if 'industrial' in public_categories %}<a href="{{ url_for('homes', category='industrial') }}">Warehouses & godowns</a>{% endif %}
-      {% if 'land_sale' in public_categories %}<a href="{{ url_for('homes', category='land_sale') }}">Land & plots</a>{% endif %}
-      {% if 'property_sale' in public_categories %}<a href="{{ url_for('homes', category='property_sale') }}">Property for sale</a>{% endif %}
+      <a href="/real-estate-kenya">Real estate &amp; property in Kenya</a>
+      {% if 'residential' in public_categories %}<a href="/rentals-kenya">Houses for rent · Nyumba za kupanga</a>{% endif %}
+      {% if 'short_stay' in public_categories %}<a href="/airbnb-kenya">Airbnb-style stays & accommodation</a><a href="/hotels-guesthouses-kenya">Hotels, lodges & guest houses</a>{% endif %}
+      {% if 'residential' in public_categories %}<a href="/student-accommodation-kenya">Student hostels & campus rentals</a>{% endif %}
+      {% if 'commercial' in public_categories %}<a href="/commercial-property-kenya">Shops, offices & biashara</a>{% endif %}
+      {% if 'industrial' in public_categories %}<a href="/warehouses-godowns-kenya">Warehouses, godowns & maghala</a>{% endif %}
+      {% if 'land_sale' in public_categories %}<a href="/land-for-sale-kenya">Land, plots & viwanja</a>{% endif %}
+      {% if 'property_sale' in public_categories %}<a href="/property-for-sale-kenya">Houses for sale · Nyumba za kuuza</a>{% endif %}
       {% if site_settings.get('show_partner_directory_enabled','1') == '1' %}<a href="{{ url_for('partners_directory') }}">Property partners</a>{% endif %}
       {% if current_user and current_user['role'] != 'admin' %}<form method="post" action="{{ url_for('logout') }}" class="nav-inline">{{ csrf_field() }}<button class="nav-link-button" type="submit">Sign out</button></form>{% endif %}
     </nav>
@@ -77,7 +79,7 @@
     {% if request.endpoint != 'index' %}
     <div class="footer-inner">
       <div class="footer-brand"><strong>{{ site_settings.get('site_name','PataMahali') }}</strong><small>Kenya property discovery, operated by <a href="https://trorinovationstech.co.ke/" target="_blank" rel="noopener noreferrer">Toror Technology &amp; Innovations Ltd</a>.</small></div>
-      <div class="footer-links"><a href="{{ url_for('homes') }}">Explore places</a>{% if site_settings.get('show_partner_directory_enabled','1') == '1' %}<a href="{{ url_for('partners_directory') }}">Property partners</a>{% endif %}<a href="{{ url_for('partner_register') }}">List a property</a><a href="{{ url_for('privacy_policy') }}">Privacy notice</a><a href="{{ url_for('terms_of_use') }}">Terms of use</a><a href="{{ url_for('qr_platform') }}" target="_blank" rel="noopener">Invite QR</a></div>
+      <div class="footer-links"><a href="{{ url_for('homes') }}">Explore properties</a><a href="/real-estate-kenya">Real estate in Kenya</a><a href="/rentals-kenya">Houses for rent / Nyumba za kupanga</a><a href="/airbnb-kenya">Airbnb & short stays</a><a href="/property-for-sale-kenya">Houses for sale</a><a href="/land-for-sale-kenya">Land & plots</a><a href="/commercial-property-kenya">Shops & offices</a><a href="/student-accommodation-kenya">Student accommodation</a><a href="/hotels-guesthouses-kenya">Hotels & guest houses</a><a href="/warehouses-godowns-kenya">Warehouses & godowns</a><a href="{{ url_for('places_index') }}">Browse all 47 counties</a>{% if site_settings.get('show_partner_directory_enabled','1') == '1' %}<a href="{{ url_for('partners_directory') }}">Property partners</a>{% endif %}<a href="{{ url_for('partner_register') }}">List a property</a><a href="{{ url_for('privacy_policy') }}">Privacy notice</a><a href="{{ url_for('terms_of_use') }}">Terms of use</a><a href="{{ url_for('qr_platform') }}" target="_blank" rel="noopener">Invite QR</a></div>
       <div class="footer-contact">{% if site_settings.get('support_phone') %}<p>Site support: <a href="https://wa.me/{{ site_settings.get('support_phone','')|replace('+','')|replace(' ','')|replace('-','')|replace('(','')|replace(')','') }}" target="_blank" rel="noopener noreferrer">WhatsApp</a></p>{% endif %}{% if site_settings.get('support_email') %}<p><a href="mailto:{{ site_settings.get('support_email') }}">{{ site_settings.get('support_email') }}</a></p>{% endif %}<button type="button" class="button button-small button-outline" data-install-pwa hidden>Install app</button></div>
     </div>
     {% endif %}
@@ -94,7 +96,7 @@
     <div class="footer-bottom"><span>© {{ current_year }} PataMahali · A property platform by <a href="https://trorinovationstech.co.ke/" target="_blank" rel="noopener noreferrer">Toror Technology &amp; Innovations Ltd</a>.</span></div>
   </footer>
   <script>window.APP_CSRF={{ session.get('csrf_token','')|tojson }};</script>
-  <script src="{{ url_for('static', filename='js/app.js', v='20261020j') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261222c') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

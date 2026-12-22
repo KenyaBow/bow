@@ -1,50 +1,57 @@
 {% extends 'base.html' %}
-{% block title %}{{ site_settings.get('site_name','PataMahali') }} — Find your next place in Kenya{% endblock %}
-{% block meta_description %}Find a place to rent, buy or stay across Kenya, or list your property with PataMahali.{% endblock %}
+{% block title %}PataMahali Kenya | Rentals, Homes, Land & Places to Stay{% endblock %}
+{% block meta_description %}Explore real estate and property listings in Kenya: houses for rent or sale, bedsitters, rooms, Airbnb-style stays, hotels, land, plots, shops and offices. Search nyumba za kupanga, kukodisha, viwanja and malazi on PataMahali.{% endblock %}
 {% block head %}
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <link rel="canonical" href="{{ url_for('index', _external=True) }}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ site_settings.get('site_name','PataMahali') }} — Find your next place">
-<meta property="og:description" content="Find a place in Kenya, or join PataMahali as a property owner or host.">
-<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':site_settings.get('site_name','PataMahali'),'url':url_for('index',_external=True),'potentialAction':{'@type':'SearchAction','target':url_for('homes',_external=True) ~ '?q={search_term_string}','query-input':'required name=search_term_string'},'publisher':{'@type':'Organization','name':'Toror Technology & Innovations Ltd','url':'https://trorinovationstech.co.ke/'}}|tojson }}</script>
+<meta property="og:title" content="PataMahali Kenya | Find rentals, stays, land and property">
+<meta property="og:description" content="Search houses for rent, Airbnb-style stays, hotels, land, plots, shops and property for sale across Kenya.">
+<meta property="og:url" content="{{ url_for('index', _external=True) }}">
+<meta property="og:image" content="{{ url_for('static', filename='img/property-scenes/neighbourhood-hero.webp', _external=True) }}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{ {'@context':'https://schema.org','@type':'WebSite','name':'PataMahali','alternateName':['PataMahali Kenya','Pata Mahali'],'url':url_for('index',_external=True),'description':'Kenyan property discovery marketplace for homes to rent, property for sale, land, short stays and commercial spaces.','publisher':{'@type':'Organization','name':'Toror Technology & Innovations Ltd','url':'https://trorinovationstech.co.ke/','brand':{'@type':'Brand','name':'PataMahali'}}}|tojson }}</script>
 {% endblock %}
 {% block content %}
 <section class="pm-welcome" aria-labelledby="pm-welcome-title">
   <div class="pm-welcome-glow" aria-hidden="true"></div>
   <div class="pm-welcome-inner">
-    <div class="pm-welcome-mark" aria-hidden="true">
-      {% if site_settings.get('site_logo') %}<img src="{{ url_for('branding_media', filename=site_settings.get('site_logo')) }}" alt="">
-      {% else %}<img src="{{ url_for('icon_svg') }}" alt="">{% endif %}
-    </div>
-    <p class="pm-welcome-overline">KENYA, PLACE BY PLACE</p>
-    <h1 id="pm-welcome-title">{{ site_settings.get('site_name','PataMahali') }}</h1>
-    <p class="pm-welcome-subtitle">Find your place. Or help someone find theirs.</p>
-    <p class="pm-operator-line">A Kenya property platform by <a href="https://trorinovationstech.co.ke/" target="_blank" rel="noopener noreferrer">Toror Technology &amp; Innovations Ltd</a></p>
-
+    <div class="pm-welcome-mark" aria-hidden="true">{% if site_settings.get('site_logo') %}<img src="{{ url_for('branding_media', filename=site_settings.get('site_logo')) }}" alt="">{% else %}<img src="{{ url_for('icon_svg') }}" alt="">{% endif %}</div>
+    <p class="pm-welcome-overline">KENYA PROPERTY SEARCH · RENT · BUY · STAY</p>
+    <h1 id="pm-welcome-title">Find property, a home to rent, a place to stay or land in Kenya.</h1>
+    <p class="pm-welcome-subtitle">Kenya real estate listings: houses, apartments, bedsitters, Airbnb-style stays, hotels, land, plots, shops and offices — search by town, estate and budget.</p>
+    <p class="pm-operator-line">PataMahali is a Kenyan property marketplace operated by <a href="https://trorinovationstech.co.ke/">Toror Technology &amp; Innovations Ltd</a>.</p>
+    <form class="pm-home-search" action="{{ url_for('homes') }}" method="get" role="search">
+      <label><span class="visually-hidden">What are you looking for?</span><input type="search" name="q" placeholder="Try bedsitter, Airbnb, nyumba za kupanga, kiwanja, duka…" autocomplete="off"></label>
+      <label><span class="visually-hidden">Town or neighbourhood</span><input type="search" name="location" placeholder="Town, estate or county" autocomplete="address-level2"></label>
+      <button type="submit">Search properties</button>
+    </form>
     <div class="pm-welcome-gateways" aria-label="Choose how to enter">
-      <a class="pm-gateway pm-gateway-find" href="{{ url_for('homes') }}">
-        <span class="pm-gateway-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-        <span>Find a place</span>
-      </a>
-      <a class="pm-gateway pm-gateway-list" href="{{ url_for('partner_dashboard') if current_user and current_user['role'] in ['owner','agent','host','business'] else url_for('partner_register') }}">
-        <span class="pm-gateway-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8v16.4M3.8 12h16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-        <span>List a property</span>
-      </a>
+      <a class="pm-gateway pm-gateway-find" href="{{ url_for('homes') }}"><span class="pm-gateway-symbol" aria-hidden="true">⌕</span><span>Find a place</span></a>
+      <a class="pm-gateway pm-gateway-list" href="{{ url_for('partner_dashboard') if current_user and current_user['role'] in ['owner','agent','host','business'] else url_for('partner_register') }}"><span class="pm-gateway-symbol" aria-hidden="true">＋</span><span>List a property</span></a>
     </div>
-    <a class="pm-scroll-down" href="#pm-site-qr"><span class="pm-scroll-line" aria-hidden="true"></span><span>Scroll to scan and share</span><span class="pm-scroll-chevron" aria-hidden="true">⌄</span></a>
+    <p class="pm-language-search">Also search: <strong>nyumba za kupanga</strong> · <strong>nyumba za kukodisha</strong> · <strong>chumba cha kupanga</strong> · <strong>nyumba za kuuza</strong> · <strong>kukodisha</strong> · <strong>viwanja</strong> · <strong>shamba</strong> · <strong>malazi</strong> · <strong>hoteli</strong> · <strong>Airbnb</strong> · <strong>pango</strong> · <strong>real estate</strong></p>
+    <a class="pm-scroll-down" href="#pm-property-collections"><span class="pm-scroll-line" aria-hidden="true"></span><span>Explore property collections</span><span class="pm-scroll-chevron" aria-hidden="true">⌄</span></a>
   </div>
 </section>
 
-<section class="pm-qr-section" id="pm-site-qr" aria-labelledby="pm-qr-title">
-  <div class="pm-qr-wrap">
-    <p class="pm-qr-overline">TAKE US WITH YOU</p>
-    <h2 id="pm-qr-title">Scan to open PataMahali</h2>
-    <p>Open the website on your phone or share it with someone looking for a place.</p>
-    <a class="pm-qr-image-link" href="{{ url_for('site_qr') }}" target="_blank" rel="noopener" aria-label="Open the scannable website QR code">
-      <img src="{{ url_for('site_qr') }}" alt="Scannable QR code that opens the PataMahali website" width="164" height="164" loading="lazy">
-    </a>
-    <a class="pm-qr-open" href="{{ invite_url }}">Open website <span aria-hidden="true">↗</span></a>
+<section class="pm-search-collections page-shell" id="pm-property-collections" aria-labelledby="pm-collections-title">
+  <div class="pm-seo-heading"><span class="eyebrow">Search by what you need</span><h2 id="pm-collections-title">Explore property across Kenya</h2><p>Different people use different words for the same search. Choose a collection or try the words you normally use.</p></div>
+  <div class="pm-search-grid">
+    <a href="/real-estate-kenya"><strong>Kenya real estate &amp; property listings</strong><span>Explore all property categories in one place — rent, buy, sell, stay or find business space.</span><small>Property in Kenya · property portal · real estate</small></a>
+    <a href="/rentals-kenya"><strong>Houses &amp; rentals</strong><span>Houses to let, apartments, flats, bedsitters, single rooms and studios.</span><small>Nyumba za kupanga · nyumba za kukodisha</small></a>
+    <a href="/airbnb-kenya"><strong>Airbnb &amp; short stays</strong><span>Furnished stays, hotels, BnBs, guest houses, lodges and holiday homes.</span><small>Malazi · sehemu ya kukaa · homestays</small></a>
+    <a href="/property-for-sale-kenya"><strong>Houses &amp; property for sale</strong><span>Houses, apartments, villas, maisonettes and investment property.</span><small>Nyumba za kuuza · nyumba za kuuzwa</small></a>
+    <a href="/land-for-sale-kenya"><strong>Land, plots &amp; farms</strong><span>Residential plots, agricultural land, acreage and commercial land.</span><small>Viwanja · kiwanja · shamba · ardhi</small></a>
+    <a href="/commercial-property-kenya"><strong>Shops, offices &amp; business spaces</strong><span>Shops to let, stalls, offices, showrooms and business premises.</span><small>Duka · maduka · ofisi · biashara</small></a>
+    <a href="/warehouses-godowns-kenya"><strong>Warehouses &amp; godowns</strong><span>Storage units, industrial yards, workshops and logistics spaces.</span><small>Godowns · maghala · ghala</small></a>
+    <a href="/student-accommodation-kenya"><strong>Student accommodation</strong><span>Hostels, shared rooms, single rooms and bedsitters near campuses.</span><small>Hostels · campus housing · malazi ya wanafunzi</small></a>
+    <a href="/hotels-guesthouses-kenya"><strong>Hotels &amp; guest houses</strong><span>Hotel rooms, lodges, BnBs, furnished rooms and holiday stays.</span><small>Hoteli · nyumba za wageni · sehemu za kukaa</small></a>
   </div>
+  <div class="pm-counties-link"><a href="{{ url_for('places_index') }}">Browse all 47 counties, towns and local areas <span aria-hidden="true">↗</span></a></div>
 </section>
+
+{% if featured_counties %}<section class="pm-popular-counties page-shell"><div class="pm-seo-heading"><span class="eyebrow">Start locally</span><h2>Explore property by county</h2><p>Search in the place people know — county, town, constituency, estate or neighbourhood.</p></div><div class="pm-county-links">{% for county in featured_counties %}<a href="{{ url_for('county_page',county_slug=county.slug) }}">{{ county.name }} County</a>{% endfor %}<a href="{{ url_for('places_index') }}">All counties</a></div></section>{% endif %}
+
+{% if site_settings.get('show_landing_qr_enabled','1') == '1' %}<section class="pm-qr-section" id="pm-site-qr" aria-labelledby="pm-qr-title"><div class="pm-qr-wrap"><p class="pm-qr-overline">TAKE US WITH YOU</p><h2 id="pm-qr-title">Scan to open PataMahali</h2><p>Share the property search with someone looking for a home, stay, plot or business space.</p><a class="pm-qr-image-link" href="{{ url_for('site_qr') }}" target="_blank" rel="noopener" aria-label="Open the scannable website QR code"><img src="{{ url_for('site_qr') }}" alt="Scannable QR code that opens PataMahali property search" width="164" height="164" loading="lazy"></a><a class="pm-qr-open" href="{{ invite_url }}">Open website <span aria-hidden="true">↗</span></a></div></section>{% endif %}
 {% endblock %}
