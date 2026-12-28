@@ -95,6 +95,8 @@ for _error in _data_errors:
     print(f"WARNING: Could not use configured data directory: {_error}")
 
 DB_PATH = DATA_DIR / "school.db"
+# Separate business CRM/analytics database: never mix Portals enquiries with school records.
+PORTALS_DB_PATH = DATA_DIR / "portals_business.sqlite3"
 SECRET_FILE = DATA_DIR / "secret.key"
 UPLOAD_DIR = DATA_DIR / "uploads"
 PERSISTENT_STORAGE = DATA_DIR != INSTANCE_DIR
@@ -129,6 +131,13 @@ app.config.update(
     MAX_CONTENT_LENGTH=250 * 1024 * 1024,
     TEMPLATES_AUTO_RELOAD=True,
 )
+
+# Canonical public URL for Portals by Toror. Override only if the production
+# custom domain changes; no extra environment variable is required by default.
+PORTALS_PUBLIC_BASE_URL = os.environ.get(
+    "PORTALS_PUBLIC_BASE_URL", "https://portal.kenyanschools.co.ke"
+).strip().rstrip("/")
+app.jinja_env.globals["portals_public_base_url"] = PORTALS_PUBLIC_BASE_URL
 
 # -------------------------------------------------------------------
 # Signed authentication session
@@ -1848,7 +1857,7 @@ def load_current_user() -> None:
     g.user = None
     # Do not even hydrate a real account for the public plan previews. They use
     # synthetic data only and are deliberately isolated from the live school DB.
-    if request.endpoint in {"index", "prime_portal_home", "prime_plan_entry", "prime_demo"}:
+    if request.endpoint in {"index", "prime_portal_home", "prime_plan_entry", "prime_demo", "public_school_preview", "mobile_app_services", "school_software_projects", "website_design_kenya", "custom_software_kenya", "portals_pricing_page", "portals_school_portals_page", "portals_school_pricing_page", "portals_mpesa_page", "portals_cbc_page", "portals_school_website_page", "portals_owner_login", "portals_owner_dashboard", "portals_owner_logout", "portals_owner_update_enquiry", "portals_owner_add_contact", "portals_owner_backup", "portals_owner_restore", "portals_submit_project_request", "web_design_kenya_alias", "software_development_kenya_alias", "mobile_app_development_kenya_alias"}:
         g.portal_context = None
         return
     context_token = request.args.get("portal_context") or request.form.get("portal_context")
@@ -2921,7 +2930,7 @@ def _prime_preview_response(template_name: str, **context):
     response = app.make_response(render_template(template_name, **context))
     response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["Pragma"] = "no-cache"
-    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Robots-Tag"] = "noindex, follow"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -2929,7 +2938,7 @@ def _prime_preview_response(template_name: str, **context):
 @app.route("/", endpoint="index")
 def portals_business_home():
     """Public, indexable business front door for Portals by Toror."""
-    response = app.make_response(render_template("portals_home.html"))
+    response = app.make_response(render_template("portals_home.html", portals_home_schema=_portals_home_schema(), portals_public_base_url=PORTALS_PUBLIC_BASE_URL))
     response.headers["Cache-Control"] = "public, max-age=300"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
@@ -2942,6 +2951,12 @@ def prime_portal_home():
         "prime_portal_home.html",
         plan_labels=PRIME_PLAN_LABELS,
         role_options=PRIME_ROLE_OPTIONS,
+        portals_public_base_url=PORTALS_PUBLIC_BASE_URL,
+        prime_home_schema=_portals_page_schema(
+            "Prime School Portal Demos: Basic, VIP & VVIP | Portals by Toror",
+            "Explore password-free Basic, VIP and VVIP school portal previews using fictional sample data.",
+            "/prime", "Prime school management portal product demonstrations"
+        ),
     ))
     response.headers["Cache-Control"] = "public, max-age=300"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -2957,33 +2972,562 @@ def public_school_preview():
 
 @app.route("/mobile-app-development")
 def mobile_app_services():
-    response = app.make_response(render_template("mobile_apps.html"))
+    response = app.make_response(render_template(
+        "mobile_apps.html",
+        mobile_service_schema=_portals_simple_service_schema(
+            "Mobile App Development in Kenya | Portals by Toror",
+            "Mobile app development in Kenya for Android applications, installable web apps and custom business applications.",
+            "/mobile-app-development", "Mobile application development"
+        ),
+    ))
     response.headers["Cache-Control"] = "public, max-age=300"
     return response
 
 
 @app.route("/school-projects")
 def school_software_projects():
-    response = app.make_response(render_template("school_projects.html"))
+    response = app.make_response(render_template(
+        "school_projects.html",
+        projects_service_schema=_portals_simple_service_schema(
+            "Software & School Projects in Kenya | Portals by Toror",
+            "Software project development and technical guidance in Kenya for web applications, databases, prototypes and custom software.",
+            "/school-projects", "Software project development and technical guidance"
+        ),
+    ))
     response.headers["Cache-Control"] = "public, max-age=300"
     return response
 
 
+@app.route("/website-design-kenya")
+def website_design_kenya():
+    response = app.make_response(render_template(
+        "commercial_service.html",
+        service_key="website-design",
+        page_title="Website Design & Web Development in Kenya | Portals by Toror",
+        meta_description="Website design and web development in Kenya for businesses, schools and organisations. Corporate websites, e-commerce, booking platforms and custom web apps.",
+        canonical_path="/website-design-kenya",
+        eyebrow="WEB DESIGN / WEB DEVELOPMENT / KENYA",
+        headline="A website built\nfor business.",
+        highlight="business.",
+        intro="We design and develop corporate websites, online shops, service platforms and web applications for Kenyan businesses, schools and organisations. Each project is scoped around your customers, operations and commercial objectives.",
+        services=[
+            ("01 / CORPORATE WEBSITES", "A credible digital presence.", "Responsive company websites, service pages, portfolio sites, contact journeys and content structures that make it easier for customers to understand your business."),
+            ("02 / E-COMMERCE & DIGITAL COMMERCE", "Bring the transaction online.", "Product catalogues, shopping journeys, order workflows, payment integrations and customer account experiences, scoped to the actual business model."),
+            ("03 / WEB APPLICATIONS", "More than published pages.", "Booking systems, client portals, dashboards, school websites, staff systems and data-driven applications with role-based access."),
+        ],
+        cta="Request a website proposal",
+        contact_service="Website design and web development",
+        service_schema=_portals_page_schema(
+            "Website Design & Web Development in Kenya | Portals by Toror",
+            "Website design and web development in Kenya for businesses, schools and organisations, including corporate websites, e-commerce and custom web applications.",
+            "/website-design-kenya", "Website design and web development"
+        ),
+    ))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
+@app.route("/custom-software-development-kenya")
+def custom_software_kenya():
+    response = app.make_response(render_template(
+        "commercial_service.html",
+        service_key="custom-software",
+        page_title="Custom Software Development in Kenya | Portals by Toror",
+        meta_description="Custom software development in Kenya for business systems, school portals, workflow automation, dashboards, booking platforms and integrations.",
+        canonical_path="/custom-software-development-kenya",
+        eyebrow="CUSTOM SOFTWARE / SYSTEMS ENGINEERING",
+        headline="Software shaped\naround your\noperations.",
+        highlight="operations.",
+        intro="We plan and build software around defined operational requirements: how people work, what information must be managed, which decisions need support and which systems must connect. Scope, security and maintainability are considered from the start.",
+        services=[
+            ("01 / BUSINESS MANAGEMENT SYSTEMS", "Bring key workflows together.", "Administration dashboards, inventory and records, client management, finance workflows, reporting and approval processes."),
+            ("02 / SCHOOL & EDUCATION SOFTWARE", "Connect the school community.", "School management systems, parent and student portals, admissions, attendance, academic records, fee workflows and communications."),
+            ("03 / INTEGRATIONS & AUTOMATION", "Reduce repeated manual work.", "API integrations, data migration, notifications, role-based access, reporting and workflow automation between existing tools."),
+        ],
+        cta="Discuss a software requirement",
+        contact_service="Custom software development",
+        service_schema=_portals_page_schema(
+            "Custom Software Development in Kenya | Portals by Toror",
+            "Custom software development in Kenya for business systems, school portals, workflow automation, dashboards, booking platforms and integrations.",
+            "/custom-software-development-kenya", "Custom software development"
+        ),
+    ))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
+@app.route("/web-design-kenya")
+def web_design_kenya_alias():
+    return redirect(url_for("website_design_kenya"), code=301)
+
+
+@app.route("/software-development-kenya")
+def software_development_kenya_alias():
+    return redirect(url_for("custom_software_kenya"), code=301)
+
+
+def _portals_simple_service_schema(title: str, description: str, path: str, service_name: str):
+    return _portals_page_schema(title, description, path, service_name)
+
+
+PORTALS_PUBLIC_ENDPOINTS = {
+    "index", "prime_portal_home", "website_design_kenya", "custom_software_kenya",
+    "mobile_app_services", "school_software_projects", "portals_pricing_page", "portals_school_portals_page",
+    "web_design_kenya_alias", "software_development_kenya_alias", "mobile_app_development_kenya_alias",
+    "portals_school_pricing_page", "portals_mpesa_page", "portals_cbc_page",
+    "portals_school_website_page",
+}
+
+
+def _portals_org_schema():
+    base = PORTALS_PUBLIC_BASE_URL
+    return {
+        "@type": "Organization",
+        "@id": base + "/#organization",
+        "name": "Toror Technology and Innovations Ltd",
+        "alternateName": "Portals by Toror",
+        "url": base + "/",
+        "logo": base + "/static/img/brand/portals-mark.svg",
+        "email": "tororinnovations@gmail.com",
+        "description": "A Kenyan digital development business delivering websites, portals, mobile applications and custom software.",
+        "areaServed": {"@type": "Country", "name": "Kenya"},
+        "contactPoint": [{
+            "@type": "ContactPoint",
+            "contactType": "sales enquiries",
+            "email": "tororinnovations@gmail.com",
+            "areaServed": "KE",
+            "availableLanguage": ["English"]
+        }],
+        "knowsAbout": [
+            "Website design and web development", "School management portals",
+            "Mobile application development", "Custom software development",
+            "E-commerce platforms", "Workflow and payment integrations"
+        ],
+    }
+
+
+def _portals_home_schema():
+    base = PORTALS_PUBLIC_BASE_URL
+    org = _portals_org_schema()
+    website = {
+        "@type": "WebSite", "@id": base + "/#website", "url": base + "/",
+        "name": "Portals by Toror", "publisher": {"@id": base + "/#organization"},
+        "inLanguage": "en-KE"
+    }
+    page = {
+        "@type": "WebPage", "@id": base + "/#webpage", "url": base + "/",
+        "name": "Website Design, School Portals & Custom Software in Kenya | Portals by Toror",
+        "isPartOf": {"@id": base + "/#website"},
+        "about": {"@id": base + "/#organization"},
+        "description": "Website development, school management portals, mobile applications and custom software for Kenyan businesses and institutions."
+    }
+    return {"@context": "https://schema.org", "@graph": [org, website, page]}
+
+
+def _portals_page_schema(title: str, description: str, path: str, service_name: str):
+    base = PORTALS_PUBLIC_BASE_URL
+    return {
+        "@context": "https://schema.org",
+        "@graph": [
+            _portals_org_schema(),
+            {
+                "@type": "WebSite", "@id": base + "/#website",
+                "url": base + "/", "name": "Portals by Toror",
+                "publisher": {"@id": base + "/#organization"},
+                "inLanguage": "en-KE"
+            },
+            {
+                "@type": "WebPage", "@id": base + path + "#webpage",
+                "url": base + path, "name": title, "description": description,
+                "isPartOf": {"@id": base + "/#website"},
+                "about": {"@id": base + "/#organization"},
+                "inLanguage": "en-KE",
+                "breadcrumb": {"@id": base + path + "#breadcrumb"}
+            },
+            {
+                "@type": "BreadcrumbList", "@id": base + path + "#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Home", "item": base + "/"},
+                    {"@type": "ListItem", "position": 2, "name": title, "item": base + path}
+                ]
+            },
+            {
+                "@type": "Service", "@id": base + path + "#service",
+                "name": service_name, "serviceType": service_name,
+                "description": description,
+                "provider": {"@id": base + "/#organization"},
+                "areaServed": {"@type": "Country", "name": "Kenya"},
+                "url": base + path
+            }
+        ]
+    }
+
+
+PORTALS_SEO_PAGES = {
+    "school-portals": {
+        "title": "School Portals & Websites in Kenya | Portals by Toror",
+        "description": "Explore school website development and Prime school management portals in Kenya. Compare Basic, VIP and VVIP features, preview role-based workspaces and request a scoped proposal.",
+        "path": "/school-portals", "service": "School website and management portal development",
+        "eyebrow": "EDUCATION TECHNOLOGY / KENYA",
+        "headline_a": "School websites &", "headline_b": "management portals.",
+        "lead": "Plan a public-facing school website and a secure digital workspace for administrators, teachers, parents and learners. Portals by Toror builds school systems around the institution's actual workflows, agreed modules and data requirements.",
+        "primary_label": "Compare portal prices", "primary_url": "/school-management-system-price-kenya",
+        "secondary_label": "Explore the live Prime previews", "secondary_url": "/prime",
+        "facts": ["Basic / VIP / VVIP", "KES 25,000–95,000 guide rates", "Public demos use sample data"],
+        "sections": [
+            {"label":"01 / TWO CONNECTED PRODUCTS", "title":"A school website is not the same as a school management portal.", "intro":"The public website helps families discover the institution. The management portal supports the work that happens after a learner is enrolled. They can share one identity and visual system while keeping public information separate from confidential school records.", "cards":[
+                {"title":"Public school website", "text":"Present the school's identity, leadership, curriculum, facilities, admissions information, notices, events, contact details and enquiry routes. Visitors can explore the institution without signing in."},
+                {"title":"Private management portal", "text":"Provide authenticated workspaces for administrators, teachers, parents, students and approved staff. Access is controlled by user role and by the modules purchased by the school."},
+                {"title":"Connected digital services", "text":"Where required, scope admissions, communications, assessment reports, fee workflows, payment integrations, transport and other operational modules as part of the project."}
+            ]},
+            {"label":"02 / PRIME SUBSCRIPTION LEVELS", "title":"Choose a level according to the work your school needs to manage.", "intro":"The public Prime demonstration lets school owners inspect the interface before requesting a quote. The plan selector and read-only previews use fictional data; live school accounts remain protected.", "cards":[
+                {"title":"Basic — essential operations", "text":"Core administration, learner records, attendance, assignments, results, notices and timetable workflows. A starting point for institutions that need the essential school workspace."},
+                {"title":"VIP — expanded school operations", "text":"Adds wider operational coverage including finance, communication, library, transport, staff directory and analytics workspaces."},
+                {"title":"VVIP — advanced administration", "text":"Adds advanced areas such as e-learning, examinations, admissions, reception, ICT controls, AI-assisted workflows, backups, leadership, groups, calendar and workforce operations."}
+            ]},
+            {"label":"03 / KENYAN SCHOOL REQUIREMENTS", "title":"Specify the curriculum, payment and reporting details before development.", "intro":"A school portal should be configured against the institution's actual operating model. Curriculum, grades, assessment scales, fee structures and communications differ between schools; they should be agreed before data is migrated or a workflow is switched on.", "cards":[
+                {"title":"CBC / CBE assessment", "text":"Agree learning areas, assessment fields, performance levels, term structure, report-card layout and export requirements. Any formal Ministry or NEMIS integration must be separately confirmed; it is not implied by a general portal package."},
+                {"title":"M-Pesa and fee workflows", "text":"A Daraja or other payment integration requires the school's own payment credentials, callback configuration, testing and approval. The final design should validate server-side payment events before updating learner accounts."},
+                {"title":"Data migration and privacy", "text":"Review the school's source spreadsheets, admission numbers, fee balances and consent requirements. Migrate only the data fields agreed for the project and restrict access by role."}
+            ]},
+            {"label":"04 / IMPLEMENTATION", "title":"A defined scope makes delivery easier to manage.", "intro":"The work begins with the institution's requirements, then moves through design, configuration, testing and handover. Timelines and fees are confirmed in the written proposal after the scope is understood.", "cards":[
+                {"title":"Requirements and workflows", "text":"Confirm school type, learner population, campuses, roles, modules, curriculum, integrations and data sources."},
+                {"title":"Interface and configuration", "text":"Apply the school's identity, arrange dashboards and menus, configure roles and prepare representative test data."},
+                {"title":"Testing and handover", "text":"Test role permissions, reports, forms, payment callbacks where applicable, backups and recovery. Train the nominated school administrators before launch."}
+            ]}
+        ],
+        "packages": [
+            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 25,000", "basis":"One-time development guide", "text":"Essential portal starting level."},
+            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 55,000", "basis":"One-time development guide", "text":"Expanded school operations."},
+            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 95,000", "basis":"One-time development guide", "text":"Advanced school-wide tools."}
+        ],
+        "pricing_note": "Guide prices are aligned with the current school-portal estimator. Annual hosting and maintenance is shown separately at KES 9,000 as a guide. The written proposal confirms exactly which modules are included, which are optional, and any third-party or usage costs.",
+        "faq": [
+            {"q":"Can parents and teachers view the portal before the school buys it?", "a":"Yes. The public Prime plan previews are available without a password and use fictional sample data. They do not expose a real school's learners, staff or financial information."},
+            {"q":"Do Basic, VIP and VVIP show different features?", "a":"Yes. The preview menu follows the configured plan levels. Basic shows essential modules, VIP adds expanded operations and VVIP shows the complete demonstration menu."},
+            {"q":"Does the portal automatically connect to our Paybill or Till?", "a":"Not by default. Payment integration is scoped using the school's payment provider details and technical access. It must be configured and tested before being used for live collections."},
+            {"q":"Does the system provide NEMIS integration or official curriculum approval?", "a":"Do not assume so from the package name. Any NEMIS connection, ministry approval or formal reporting requirement must be verified and included explicitly in the technical scope."}
+        ],
+        "related": [
+            {"title":"School management system price in Kenya", "url":"/school-management-system-price-kenya", "text":"See one-time development guide prices and three-year estimates."},
+            {"title":"M-Pesa school fee collection workflows", "url":"/mpesa-school-fee-collection", "text":"Review the payment integration and reconciliation scope."},
+            {"title":"CBC / CBE assessment and report cards", "url":"/cbc-report-card-software-kenya", "text":"Plan academic records and school report workflows."},
+            {"title":"School website design in Kenya", "url":"/school-website-design-kenya", "text":"Explore a public website for your institution."}
+        ]
+    },
+    "school-pricing": {
+        "title": "School Portal Prices in Kenya | Portals by Toror",
+        "description": "A transparent guide to school website and portal development costs in Kenya. Compare Basic, VIP and VVIP guide prices, annual hosting and optional modules.",
+        "path": "/school-management-system-price-kenya", "service": "School portal pricing and implementation planning",
+        "eyebrow": "SCHOOL SOFTWARE / COST GUIDE / 2026",
+        "headline_a": "School portal prices", "headline_b": "explained clearly.",
+        "lead": "Budget for a school website or management portal using the current Portals by Toror guide rates. This page separates one-time development from annual hosting, optional modules and third-party operating costs so a school can compare proposals on the same basis.",
+        "primary_label": "Request a scoped quotation", "primary_url": "/?service=School%20website%20and%20management%20portal#contact",
+        "secondary_label": "Explore the Prime portal previews", "secondary_url": "/prime",
+        "facts": ["KES pricing guide", "One-time development", "Annual hosting shown separately"],
+        "sections": [
+            {"label":"01 / STARTING GUIDE", "title":"What do the three school portal levels cost?", "intro":"The current school-portal estimator uses these starting development amounts. They are planning figures, not a fixed quote for every institution. The final proposal confirms modules, branding, data migration, hosting, support and implementation requirements.", "cards":[
+                {"title":"Basic — KES 25,000", "text":"Entry-level development guide for essential school portal functionality."},
+                {"title":"VIP — KES 55,000", "text":"Expanded development guide for schools needing broader operational workspaces."},
+                {"title":"VVIP — KES 95,000", "text":"Advanced development guide for a wider school-wide feature set."}
+            ]},
+            {"label":"02 / TOTAL COST OF OWNERSHIP", "title":"Compare the full cost, not only the initial amount.", "intro":"For a practical budget, include annual hosting and maintenance as well as any payment-provider, SMS, domain, messaging or third-party charges that apply. The example below assumes the current KES 9,000 annual hosting guide remains unchanged throughout the period.", "cards":[
+                {"title":"One-time development", "text":"A defined project scope is priced before work begins. The agreement should state deliverables, acceptance criteria, source-code and data rights, handover, support and what happens when the scope changes."},
+                {"title":"Recurring subscription", "text":"A subscription spreads payments over time. Compare the recurring amount, included support, data export rights, integration charges, user or learner limits and what happens if a school stops subscribing."},
+                {"title":"Third-party operating costs", "text":"SMS bundles, WhatsApp provider charges, payment transaction charges, domains, premium services and external APIs may be billed separately by their providers."}
+            ]}
+        ],
+        "packages": [
+            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 25,000", "basis":"Development", "text":"KES 34,000 illustrative first year; KES 52,000 over three years."},
+            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 55,000", "basis":"Development", "text":"KES 64,000 illustrative first year; KES 82,000 over three years."},
+            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 95,000", "basis":"Development", "text":"KES 104,000 illustrative first year; KES 122,000 over three years."}
+        ],
+        "pricing_note": "Illustrative totals add KES 9,000 for each year of hosting/maintenance to the one-time development guide. They assume no price change and exclude any charges not explicitly listed, such as domain registration/renewal, SMS or WhatsApp usage, payment transaction fees, external API costs and additional support agreements. Confirm the final inclusions in a signed quotation.",
+        "faq": [
+            {"q":"Are the KES 25,000, 55,000 and 95,000 amounts monthly?", "a":"No. They are one-time development guide amounts in the current estimator. Annual hosting and maintenance is shown separately at KES 9,000 as a guide."},
+            {"q":"Are all features included in the starting price?", "a":"Not automatically. The final quotation must map the selected plan to included and optional modules. The school should receive an itemised scope before approving the project."},
+            {"q":"Are SMS, WhatsApp and M-Pesa charges included?", "a":"Third-party usage and transaction charges are not assumed to be included. Their provider terms and any integration work should be listed separately in the proposal."},
+            {"q":"Can you quote a school with several campuses or a large learner population?", "a":"Yes. Multi-campus workflows, data volume, staff roles, migration and reporting requirements should be assessed before the price and implementation plan are confirmed."}
+        ],
+        "related": [
+            {"title":"Compare Basic, VIP and VVIP", "url":"/school-portals", "text":"Review the portal structure and plan capabilities."},
+            {"title":"Preview Prime Schools Portal", "url":"/prime", "text":"Explore read-only role demonstrations."},
+            {"title":"Request a proposal", "url":"/?service=School%20website%20and%20management%20portal#contact", "text":"Submit your school's requirements for a written quotation."}
+        ],
+        "cost_rows": [
+            {"plan":"Basic", "development":"KES 25,000", "year1":"KES 34,000", "three_year":"KES 52,000"},
+            {"plan":"VIP", "development":"KES 55,000", "year1":"KES 64,000", "three_year":"KES 82,000"},
+            {"plan":"VVIP", "development":"KES 95,000", "year1":"KES 104,000", "three_year":"KES 122,000"}
+        ],
+        "addons": [
+            {"name":"Admissions & application forms", "price":"KES 6,000"},
+            {"name":"Photo & video gallery", "price":"KES 3,500"},
+            {"name":"Staff & teacher directory", "price":"KES 3,000"},
+            {"name":"News, notices & events", "price":"KES 4,000"},
+            {"name":"Parent login area", "price":"KES 12,000"},
+            {"name":"Student login area", "price":"KES 12,000"},
+            {"name":"Results & academic records", "price":"KES 15,000"},
+            {"name":"Fee statements & payment integration", "price":"KES 18,000"},
+            {"name":"SMS / WhatsApp notifications setup", "price":"KES 6,000"},
+            {"name":"Multi-campus support", "price":"KES 12,000"},
+            {"name":"Existing content migration", "price":"KES 5,000"}
+        ]
+    },
+    "mpesa": {
+        "title": "M-Pesa School Fee Integration in Kenya | Portals by Toror",
+        "description": "Plan an M-Pesa school fee payment workflow in Kenya. Understand Paybill and Till integration, payment callbacks, learner account matching and reconciliation requirements.",
+        "path": "/mpesa-school-fee-collection", "service": "M-Pesa school fee collection integration planning",
+        "eyebrow": "SCHOOL FINANCE / PAYMENT INTEGRATION",
+        "headline_a": "School fee payments", "headline_b": "with traceable workflows.",
+        "lead": "Plan a school fee collection workflow that connects a payment reference to the correct learner account, records a verified transaction and gives the finance team a clear reconciliation trail. Integration is scoped to the school's payment setup and technical access.",
+        "primary_label": "Discuss an M-Pesa integration", "primary_url": "/?service=Custom%20software%20development#contact",
+        "secondary_label": "View school portal plans", "secondary_url": "/school-portals",
+        "facts": ["Paybill / Till requirements", "Server-side confirmation", "Finance reconciliation"],
+        "sections": [
+            {"label":"01 / PAYMENT WORKFLOW", "title":"A payment should update the right learner account only after verification.", "intro":"A well-designed school payment workflow does more than display a payment button. It must capture the payment reference, validate the provider's server-side response, match the transaction to a learner or invoice and retain an audit trail for the bursar.", "cards":[
+                {"title":"Payment initiation", "text":"Agree whether the school needs Paybill, Till, STK Push or another supported collection journey. Confirm the shortcode, account-reference format and the school's Safaricom Daraja onboarding status."},
+                {"title":"Callback validation", "text":"Configure the provider callback endpoint, validate the request and transaction fields, handle repeated callbacks safely and distinguish completed, pending, failed and reversed transactions."},
+                {"title":"Learner allocation", "text":"Match the verified payment to the correct admission number, invoice or fee account. Unmatched or ambiguous payments should enter a review queue rather than being assigned automatically."}
+            ]},
+            {"label":"02 / FINANCE CONTROL", "title":"Give the bursar a reliable record for every payment event.", "intro":"The agreed workflow should make it possible to investigate an incorrect reference, a duplicate notification, a delayed callback or a reversal without relying on screenshots or manual assumptions.", "cards":[
+                {"title":"Receipts and statements", "text":"Record transaction references, amount, time, payment status and the associated learner or invoice. Receipt delivery can be scoped to the school's approved SMS, email or portal channel."},
+                {"title":"Reconciliation", "text":"Provide transaction search, unmatched-payment review, reconciliation exports and a history of changes to fee balances."},
+                {"title":"Access and audit", "text":"Restrict payment review and fee adjustments to authorised finance roles. Keep a traceable record of who reviewed or changed a transaction."}
+            ]},
+            {"label":"03 / BEFORE GO-LIVE", "title":"Credentials, settlement and tests must be agreed with the school.", "intro":"A page describing an integration does not mean a live Paybill is already connected. Before production activation, the school must provide the required provider details and approve a test plan.", "cards":[
+                {"title":"Access and ownership", "text":"The school retains control of its Paybill or Till and authorises the required Daraja access. The settlement destination and reconciliation responsibilities are documented."},
+                {"title":"Sandbox and production testing", "text":"Test successful payments, incorrect references, duplicate callbacks, timeouts, reversals and payment failures before enabling live transactions."},
+                {"title":"Operational handover", "text":"Train the bursar and administrators on payment review, unmatched items, exports, incident escalation and daily reconciliation."}
+            ]}
+        ],
+        "faq": [
+            {"q":"Can M-Pesa fees go directly to the school's Paybill or Till?", "a":"The integration can be scoped around the school's registered collection setup. The payment provider configuration and settlement arrangements must be confirmed before a production quote is issued."},
+            {"q":"Does a parent send a screenshot for the school to confirm payment?", "a":"A screenshot should not be treated as authoritative payment confirmation. The production design should rely on a verified provider transaction or approved reconciliation source."},
+            {"q":"Can payments be matched automatically to learners?", "a":"Yes, where the school uses a consistent account reference such as an admission number or invoice reference. Exceptions and unmatched references should be sent for finance review."},
+            {"q":"Are M-Pesa transaction fees included in the portal price?", "a":"No assumption is made about provider transaction charges. Integration development and third-party payment costs should be itemised separately."}
+        ],
+        "related": [
+            {"title":"School portal pricing in Kenya", "url":"/school-management-system-price-kenya", "text":"See development and annual hosting guide costs."},
+            {"title":"School portal features", "url":"/school-portals", "text":"Compare the Prime plan levels and workspaces."},
+            {"title":"Custom software development", "url":"/custom-software-development-kenya", "text":"Discuss integrations and finance workflows."}
+        ],
+        "disclaimer": "Payment integration is project-scoped and is not active until the school's provider credentials, callback configuration, tests and production approval are complete. Provider transaction charges are separate unless the written proposal says otherwise."
+    },
+    "cbc": {
+        "title": "CBC / CBE Report Card Software in Kenya | Portals by Toror",
+        "description": "Plan school assessment records, teacher mark entry and report-card workflows for CBC/CBE institutions in Kenya. Define grading, reporting and parent access to fit school requirements.",
+        "path": "/cbc-report-card-software-kenya", "service": "School assessment and report-card software configuration",
+        "eyebrow": "ACADEMIC OPERATIONS / ASSESSMENT & REPORTING",
+        "headline_a": "Assessment records", "headline_b": "that schools can use.",
+        "lead": "Configure academic records and report workflows around the school's curriculum, assessment structure and reporting expectations. The school should approve the grading fields, performance levels and report layout before the system is used for official records.",
+        "primary_label": "Discuss assessment requirements", "primary_url": "/?service=School%20website%20and%20management%20portal#contact",
+        "secondary_label": "Explore the school portal", "secondary_url": "/school-portals",
+        "facts": ["Teacher mark entry", "Configurable reporting", "Controlled result release"],
+        "sections": [
+            {"label":"01 / ACADEMIC RECORDS", "title":"Start with the assessment model used by the school.", "intro":"Different institutions organise learning areas, assessment tasks, terms, grades and reporting differently. The system should reflect the approved academic structure rather than force staff into an unsuitable template.", "cards":[
+                {"title":"Assessment configuration", "text":"Agree classes, learning areas or subjects, assessment names, maximum scores, weights, grading scales and reporting periods."},
+                {"title":"Teacher mark entry", "text":"Provide the authorised teacher with a structured way to enter or review marks for their assigned classes and learning areas."},
+                {"title":"Academic review", "text":"Support review, correction and approval steps before results are released to learners or parents."}
+            ]},
+            {"label":"02 / REPORTING", "title":"Present learner progress in a clear, consistent format.", "intro":"Report cards should be readable by families and useful to teachers and school leaders. The layout and terminology must match the institution's approved reporting policy.", "cards":[
+                {"title":"Progress summaries", "text":"Present assessment outcomes, teacher comments and progress indicators using the school's configured fields."},
+                {"title":"PDF and online access", "text":"Where included in the agreed scope, provide printable reports and controlled online access for authorised parents and learners."},
+                {"title":"Data exports", "text":"Agree which records the school needs to export for internal reporting, backups or external processes."}
+            ]},
+            {"label":"03 / CURRICULUM AND COMPLIANCE", "title":"Confirm CBC/CBE requirements instead of relying on a label.", "intro":"Before development, the school should provide its assessment policy, reporting templates and any mandatory data format. A general assessment module does not, by itself, establish formal Ministry approval or a live NEMIS integration.", "cards":[
+                {"title":"Performance levels", "text":"Configure the school's required performance descriptors, scales and reporting rules after they have been supplied and approved."},
+                {"title":"School validation", "text":"Have the academic leadership team test calculations, class allocations, report wording and result-release permissions using sample records."},
+                {"title":"External systems", "text":"Any NEMIS or other third-party data exchange must be confirmed as a separate integration with documented access and testing requirements."}
+            ]}
+        ],
+        "faq": [
+            {"q":"Can the reports follow our school's CBC/CBE assessment structure?", "a":"The assessment fields, performance descriptors and report layout can be scoped around the structure the school supplies and approves. The final specification should be validated by the academic team."},
+            {"q":"Can parents view results online?", "a":"A parent results area can be included where the selected plan and implementation scope provide it. Live results must remain behind parent authentication and learner-link permissions."},
+            {"q":"Does the portal connect directly to NEMIS?", "a":"No NEMIS connection is claimed by this page. Any required NEMIS exchange must be assessed, authorised and tested as a separate integration."}
+        ],
+        "related": [
+            {"title":"School management portal options", "url":"/school-portals", "text":"Review plan capabilities and role-based workspaces."},
+            {"title":"School portal cost guide", "url":"/school-management-system-price-kenya", "text":"Budget for portal development and annual hosting."},
+            {"title":"M-Pesa fee workflow integration", "url":"/mpesa-school-fee-collection", "text":"Plan finance and fee reconciliation requirements."}
+        ]
+    },
+    "school-website": {
+        "title": "School Website Design in Kenya | Portals by Toror",
+        "description": "School website design and development in Kenya. Build a mobile-friendly school website with admissions information, notices, facilities, contacts and a path to a secure management portal.",
+        "path": "/school-website-design-kenya", "service": "School website design and development",
+        "eyebrow": "SCHOOL WEBSITE DESIGN / KENYA",
+        "headline_a": "A school's digital front", "headline_b": "door should inspire trust.",
+        "lead": "Give parents, learners and prospective families a clear way to understand the institution before they visit. We design school websites around the school's identity, admissions journey, facilities, communication needs and the information families actually look for.",
+        "primary_label": "Request a school website proposal", "primary_url": "/?service=School%20website%20and%20management%20portal#contact",
+        "secondary_label": "See the public school sample", "secondary_url": "/school-preview",
+        "facts": ["Mobile-first design", "Admissions and enquiries", "Optional portal connection"],
+        "sections": [
+            {"label":"01 / SCHOOL WEBSITE CONTENT", "title":"Help families find the information they need.", "intro":"A school website should answer practical questions clearly and show the institution's character. The site structure is agreed with school leadership and the content supplied or approved by the school.", "cards":[
+                {"title":"Institution profile", "text":"History, mission, leadership, learning approach, facilities, co-curricular activities and the school's approved visual identity."},
+                {"title":"Admissions and enquiries", "text":"Admission information, requirements, downloadable documents where needed, enquiry forms, phone contacts and WhatsApp links."},
+                {"title":"News and notices", "text":"A clear place for school announcements, term dates, circulars, event information and approved updates."}
+            ]},
+            {"label":"02 / MOBILE AND ACCESSIBILITY", "title":"Make the school experience practical on a phone.", "intro":"Parents often arrive from a search result or a shared WhatsApp link. The site should load efficiently, make text readable and provide clear navigation without making visitors install an app.", "cards":[
+                {"title":"Responsive layout", "text":"Layouts that adapt to phones, tablets and desktops, with clear tap targets and readable content."},
+                {"title":"Search-ready structure", "text":"Descriptive page titles, headings, links, image descriptions, canonical URLs and a sitemap for public pages."},
+                {"title":"Connected portal", "text":"Where required, the public website can lead to the school's authenticated portal for parents, teachers, learners and administrators."}
+            ]},
+            {"label":"03 / DOMAIN AND HANDOVER", "title":"Keep ownership and access clear.", "intro":"The proposal should identify who owns the domain, content, hosting account and source materials, and who can update the site after launch.", "cards":[
+                {"title":"Domain and hosting", "text":"Choose the domain under the school's ownership and document renewal, hosting, SSL and support arrangements."},
+                {"title":"Content handover", "text":"Agree who supplies text, photos, logos, policies and admission documents, and how future updates are requested."},
+                {"title":"Launch review", "text":"Check mobile layouts, enquiry forms, links, accessibility basics, redirects, canonical URLs and the public sitemap before release."}
+            ]}
+        ],
+        "packages": [
+            {"name":"Basic", "tag":"SCHOOL WEBSITE", "price":"From KES 25,000", "basis":"Current development guide", "text":"A starting point for an institution's public website. Final scope is confirmed in the quotation."}
+        ],
+        "pricing_note": "The Basic KES 25,000 amount is the current school website / portal estimator's starting guide. Additional pages, admissions workflows, portals, migration, integrations, domain and ongoing service requirements can change the final quotation.",
+        "faq": [
+            {"q":"How much does a school website cost in Kenya?", "a":"The current Basic development guide starts at KES 25,000. The final amount depends on the content, number of pages, forms, integrations and whether a management portal is also required."},
+            {"q":"Can we update our notices and school information ourselves?", "a":"Content management and update permissions should be included in the project specification. The handover should explain which school staff can edit each part of the site."},
+            {"q":"Can our website connect to Prime Schools Portal?", "a":"Yes. The public website can provide a clear route to the secure Prime management portal. Real parent, teacher and administrator accounts remain protected."}
+        ],
+        "related": [
+            {"title":"School management portals", "url":"/school-portals", "text":"Compare Basic, VIP and VVIP portal functionality."},
+            {"title":"School portal pricing guide", "url":"/school-management-system-price-kenya", "text":"Review development and ongoing cost estimates."},
+            {"title":"Website development for businesses", "url":"/website-design-kenya", "text":"Explore corporate websites and e-commerce projects."}
+        ]
+    }
+}
+
+
+def _render_portals_seo_page(page_key: str):
+    page = PORTALS_SEO_PAGES[page_key]
+    schema = _portals_page_schema(page["title"], page["description"], page["path"], page["service"])
+    response = app.make_response(render_template(
+        "portals_seo_page.html", page=page, seo_schema=schema,
+        portals_public_base_url=PORTALS_PUBLIC_BASE_URL,
+    ))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+@app.route("/pricing-kenya")
+def portals_pricing_page():
+    """A transparent guide to how website, app and software projects are priced."""
+    page = {
+        "title": "Website, App & Software Pricing in Kenya | Portals by Toror",
+        "description": "Understand website design, mobile app and custom software development costs in Kenya. See published school portal guide rates and the factors used to prepare a written project quotation.",
+        "path": "/pricing-kenya", "service": "Digital project pricing and quotations",
+        "eyebrow": "PROJECT COSTS / KENYA / TRANSPARENT SCOPE",
+        "headline_a": "Know what shapes", "headline_b": "the project cost.",
+        "lead": "The cost of a digital product depends on what it must do, who will use it and which systems it must connect to. This guide explains the main cost drivers and separates the published school-portal development estimates from projects that require an individual technical quotation.",
+        "primary_label": "View school portal rates", "primary_url": "/school-management-system-price-kenya",
+        "secondary_label": "Request a project quotation", "secondary_url": "/?service=Website%20or%20software%20project#contact",
+        "facts": ["KES school-portal guide rates", "Scope-based custom quotations", "Hosting and third-party fees separated"],
+        "packages": [
+            {"name":"Basic", "tag":"SCHOOL WEBSITE / FOUNDATION", "price":"KES 25,000", "basis":"One-time development guide", "text":"The current starting estimate for an essential school website / Basic portal scope."},
+            {"name":"VIP", "tag":"SCHOOL PORTAL / CONNECTED", "price":"KES 55,000", "basis":"One-time development guide", "text":"The current guide estimate for an expanded school portal scope."},
+            {"name":"VVIP", "tag":"SCHOOL SYSTEM / COMPLETE", "price":"KES 95,000", "basis":"One-time development guide", "text":"The current guide estimate for the expanded Prime school-management experience."}
+        ],
+        "pricing_note": "These three prices are the current school-portal estimator's development guide amounts only. The separately displayed KES 9,000 annual hosting/maintenance guide applies to that calculator. They are not blanket prices for every business website, mobile application or custom software project. Confirm package inclusions, delivery, domain, support and third-party costs in the written proposal.",
+        "sections": [
+            {"label":"01 / WEBSITE DEVELOPMENT", "title":"Website design and e-commerce costs depend on the transaction journey.", "intro":"A small informational website and an online shop have different design, data and operational requirements. The quotation should reflect the pages, content, forms and customer journeys the site must support.", "cards":[
+                {"title":"Business and corporate websites", "text":"Page count, custom design, content writing, languages, photography, contact forms, search setup and the number of people who need to update the site affect the scope."},
+                {"title":"E-commerce and booking platforms", "text":"Product or service catalogues, inventory, cart and checkout, payment-provider integration, booking rules, customer accounts, order management and notifications add distinct work."},
+                {"title":"Web applications and portals", "text":"User roles, dashboards, approval workflows, search, reports, data migration, file storage and integrations are scoped as software features rather than ordinary website pages."}
+            ]},
+            {"label":"02 / MOBILE APPLICATIONS", "title":"App development is priced around the actual product specification.", "intro":"Before quoting an Android, iOS or installable web application, define the target platforms and the features users must complete. A prototype, a simple content app and a multi-role transactional app are not equivalent projects.", "cards":[
+                {"title":"Platforms and devices", "text":"Android, iOS, responsive web and installable PWA requirements affect the design, testing and release work."},
+                {"title":"Features and integrations", "text":"Accounts, notifications, maps, offline use, payments, media uploads, dashboards and connections to external systems all influence complexity."},
+                {"title":"Release and maintenance", "text":"Hosting, developer accounts, store submission, analytics, updates, monitoring and ongoing support should be itemised separately."}
+            ]},
+            {"label":"03 / CUSTOM SOFTWARE", "title":"Start with workflows, users and data—not an arbitrary package label.", "intro":"A custom system is estimated after requirements are mapped. The scope should specify what each role can view or change, the records being managed, reports, integrations, security controls and acceptance tests.", "cards":[
+                {"title":"Business systems", "text":"Inventory, POS, customer management, accounting workflows, staff operations, approvals and management reporting."},
+                {"title":"Education technology", "text":"School websites, parent and learner portals, CBC / CBE reporting workflows, admissions, attendance, fee records and staff workspaces."},
+                {"title":"Data and integrations", "text":"Existing spreadsheet or database migration, APIs, payment providers, SMS / WhatsApp providers, permissions, backup and recovery requirements."}
+            ]},
+            {"label":"04 / WHAT A WRITTEN QUOTATION SHOULD INCLUDE", "title":"Compare proposals line by line.", "intro":"A useful quotation makes scope and responsibility clear. It should avoid an attractive headline price that leaves key operational requirements unspecified.", "cards":[
+                {"title":"Deliverables and acceptance", "text":"List the pages, modules, user roles, integrations, reports, testing, handover materials and how completion will be accepted."},
+                {"title":"Ownership and access", "text":"State who owns the domain, hosting account, content, source code and data, plus how the client can export records and receive handover access."},
+                {"title":"Recurring and third-party costs", "text":"Separate hosting, domain renewal, SMS bundles, WhatsApp services, payment transaction fees, external APIs, maintenance and support from development."}
+            ]}
+        ],
+        "faq": [
+            {"q":"How much does a website cost in Kenya?", "a":"Website cost depends on the pages, design, content, forms, integrations and whether the site needs e-commerce or a management dashboard. Portals by Toror prepares a written scope and quotation; the school-portal calculator has separate published starting estimates."},
+            {"q":"How much does a mobile app cost in Kenya?", "a":"The estimate depends on Android and iOS coverage, user roles, screens, offline capability, notifications, maps, payments, backend services and release requirements. A project brief is needed before giving a reliable amount."},
+            {"q":"Are the Basic, VIP and VVIP amounts for every software project?", "a":"No. Those are school-portal estimator levels. They should not be interpreted as prices for every e-commerce site, mobile app or custom business system."},
+            {"q":"What costs may continue after launch?", "a":"Depending on the project, recurring costs can include hosting, domain renewal, SMS or WhatsApp usage, payment-provider transaction charges, external API fees, maintenance and agreed support."},
+            {"q":"Can I request a quote for a project that is not listed?", "a":"Yes. Share the users, problem to solve, essential features, integrations and preferred launch period. The requirement can be assessed even when it does not match one of the listed service examples."}
+        ],
+        "related": [
+            {"title":"Website design in Kenya", "url":"/website-design-kenya", "text":"Review business websites, e-commerce and web application scope."},
+            {"title":"Mobile app development", "url":"/mobile-app-development", "text":"Explore Android, installable web apps and mobile products."},
+            {"title":"Custom software development", "url":"/custom-software-development-kenya", "text":"Discuss business and institutional systems."},
+            {"title":"School portal pricing", "url":"/school-management-system-price-kenya", "text":"See Basic, VIP and VVIP school portal estimates."}
+        ],
+        "disclaimer": "No generic price is promised for a mobile app, e-commerce platform or custom software system until requirements are reviewed. The school-portal guide figures are estimates from the current estimator and should be reconfirmed in the final written proposal."
+    }
+    schema = _portals_page_schema(page["title"], page["description"], page["path"], page["service"])
+    response = app.make_response(render_template("portals_seo_page.html", page=page, seo_schema=schema, portals_public_base_url=PORTALS_PUBLIC_BASE_URL))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+@app.route("/school-portals")
+def portals_school_portals_page():
+    return _render_portals_seo_page("school-portals")
+
+
+@app.route("/school-management-system-price-kenya")
+def portals_school_pricing_page():
+    return _render_portals_seo_page("school-pricing")
+
+
+@app.route("/mpesa-school-fee-collection")
+def portals_mpesa_page():
+    return _render_portals_seo_page("mpesa")
+
+
+@app.route("/cbc-report-card-software-kenya")
+def portals_cbc_page():
+    return _render_portals_seo_page("cbc")
+
+
+@app.route("/school-website-design-kenya")
+def portals_school_website_page():
+    return _render_portals_seo_page("school-website")
+
+
+@app.route("/mobile-app-development-kenya")
+def mobile_app_development_kenya_alias():
+    return redirect(url_for("mobile_app_services"), code=301)
+
+
 @app.route("/robots.txt")
 def portals_robots():
-    body = "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\nDisallow: /admin\nDisallow: /prime/basic/\nDisallow: /prime/vip/\nDisallow: /prime/vvip/\nSitemap: https://portals.kenyanschools.co.ke/sitemap.xml\n"
+    # Keep public pages crawlable. Private/live routes use authentication and
+    # X-Robots-Tag noindex headers; do not disallow them here because crawlers
+    # must be able to fetch the response header to process noindex.
+    body = (
+        "User-agent: *\nAllow: /\n"
+        f"Sitemap: {PORTALS_PUBLIC_BASE_URL}/sitemap.xml\n"
+    )
     return app.response_class(body, mimetype="text/plain")
 
 
 @app.route("/sitemap.xml")
 def portals_sitemap():
-    body = """<?xml version=\"1.0\" encoding=\"UTF-8\"?>
-<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">
-  <url><loc>https://portals.kenyanschools.co.ke/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://portals.kenyanschools.co.ke/prime</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://portals.kenyanschools.co.ke/mobile-app-development</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://portals.kenyanschools.co.ke/school-projects</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-</urlset>"""
+    # Include only canonical, public marketing pages. Fictional demos, live
+    # account workspaces, owner routes and form endpoints are deliberately absent.
+    paths = [
+        "/", "/website-design-kenya", "/custom-software-development-kenya",
+        "/mobile-app-development", "/school-projects", "/pricing-kenya", "/school-portals",
+        "/school-management-system-price-kenya", "/mpesa-school-fee-collection",
+        "/cbc-report-card-software-kenya", "/school-website-design-kenya", "/prime",
+    ]
+    body = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    body += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    for path in paths:
+        body += f"  <url><loc>{PORTALS_PUBLIC_BASE_URL}{path}</loc></url>\n"
+    body += "</urlset>"
     return app.response_class(body, mimetype="application/xml")
 
 
@@ -3036,6 +3580,480 @@ def prime_demo(tier: str, role: str, section: str):
         is_dashboard=(section == "dashboard"),
         upgrade_plan=("vip" if plan == "basic" else "vvip" if plan == "vip" else None),
     )
+
+
+# -------------------------------------------------------------------
+# Portals business CRM, privacy-conscious analytics and owner console
+# -------------------------------------------------------------------
+PORTALS_ADMIN_NAME_ENV = "PORTALS_ADMIN_NAME"
+PORTALS_ADMIN_PASSWORD_ENV = "PORTALS_ADMIN_PASSWORD"
+PORTALS_BACKUP_ALLOWED_EXT = {"db", "sqlite", "sqlite3"}
+PORTALS_OWNER_STATUSES = {"Pending", "Contacted", "Quoted", "Accepted", "Declined"}
+_PORTALS_DB_LOCK = threading.RLock()
+_PORTALS_DB_READY = False
+
+
+def _portals_db_connect():
+    conn = sqlite3.connect(PORTALS_DB_PATH, timeout=20)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA busy_timeout=20000")
+    return conn
+
+
+def init_portals_business_db():
+    """Create a separate SQLite store for this business site only."""
+    global _PORTALS_DB_READY
+    if _PORTALS_DB_READY and PORTALS_DB_PATH.exists():
+        return
+    PORTALS_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with _PORTALS_DB_LOCK:
+        if _PORTALS_DB_READY and PORTALS_DB_PATH.exists():
+            return
+        conn = _portals_db_connect()
+        try:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS portal_page_views (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    viewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    path TEXT NOT NULL,
+                    referrer_host TEXT NOT NULL DEFAULT '',
+                    user_agent TEXT NOT NULL DEFAULT '',
+                    visitor_hash TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_portal_views_time ON portal_page_views(viewed_at);
+                CREATE INDEX IF NOT EXISTS idx_portal_views_path ON portal_page_views(path);
+                CREATE TABLE IF NOT EXISTS portal_enquiries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    full_name TEXT NOT NULL,
+                    organisation TEXT NOT NULL DEFAULT '',
+                    email TEXT NOT NULL DEFAULT '',
+                    phone TEXT NOT NULL DEFAULT '',
+                    service TEXT NOT NULL,
+                    package TEXT NOT NULL DEFAULT '',
+                    budget TEXT NOT NULL DEFAULT '',
+                    project_details TEXT NOT NULL DEFAULT '',
+                    configuration TEXT NOT NULL DEFAULT '',
+                    whatsapp_consent INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL DEFAULT 'Pending',
+                    admin_notes TEXT NOT NULL DEFAULT '',
+                    source_path TEXT NOT NULL DEFAULT '/' 
+                );
+                CREATE INDEX IF NOT EXISTS idx_portal_enquiries_status ON portal_enquiries(status, created_at);
+                CREATE TABLE IF NOT EXISTS portal_whatsapp_contacts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    enquiry_id INTEGER,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    full_name TEXT NOT NULL,
+                    organisation TEXT NOT NULL DEFAULT '',
+                    phone TEXT NOT NULL,
+                    email TEXT NOT NULL DEFAULT '',
+                    notes TEXT NOT NULL DEFAULT '',
+                    FOREIGN KEY(enquiry_id) REFERENCES portal_enquiries(id) ON DELETE SET NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_portal_whatsapp_contacts_created ON portal_whatsapp_contacts(created_at);
+                CREATE TABLE IF NOT EXISTS portal_admin_attempts (
+                    client_hash TEXT PRIMARY KEY,
+                    window_started TEXT NOT NULL,
+                    failed_count INTEGER NOT NULL DEFAULT 0,
+                    locked_until TEXT NOT NULL DEFAULT ''
+                );
+            """)
+            existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(portal_enquiries)")}
+            if "configuration" not in existing_columns:
+                conn.execute("ALTER TABLE portal_enquiries ADD COLUMN configuration TEXT NOT NULL DEFAULT ''")
+            conn.commit()
+            _PORTALS_DB_READY = True
+        finally:
+            conn.close()
+
+
+def _portals_db_query(sql, params=()):
+    init_portals_business_db()
+    with _PORTALS_DB_LOCK:
+        conn = _portals_db_connect()
+        try:
+            return conn.execute(sql, tuple(params)).fetchall()
+        finally:
+            conn.close()
+
+
+def _portals_db_execute(sql, params=()):
+    init_portals_business_db()
+    with _PORTALS_DB_LOCK:
+        conn = _portals_db_connect()
+        try:
+            cur = conn.execute(sql, tuple(params))
+            conn.commit()
+            return cur.lastrowid
+        finally:
+            conn.close()
+
+
+def _portals_whatsapp_number(value):
+    digits = re.sub(r"\D", "", str(value or ""))
+    if digits.startswith("0") and len(digits) in (10, 9):
+        digits = "254" + digits[1:]
+    elif digits.startswith("+254"):
+        digits = digits[1:]
+    return digits
+
+
+app.jinja_env.filters["wa_number"] = _portals_whatsapp_number
+
+
+def portals_csrf_token():
+    token = session.get("portals_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["portals_csrf_token"] = token
+    return token
+
+
+app.jinja_env.globals["portals_csrf_token"] = portals_csrf_token
+
+
+def _verify_portals_csrf():
+    expected = str(session.get("portals_csrf_token") or "")
+    supplied = str(request.form.get("csrf_token") or request.headers.get("X-CSRF-Token") or "")
+    if not expected or not supplied or not secrets.compare_digest(expected, supplied):
+        abort(400, description="This form expired. Refresh the page and try again.")
+
+
+def _portals_owner_configured():
+    return bool(os.environ.get(PORTALS_ADMIN_NAME_ENV, "").strip() and os.environ.get(PORTALS_ADMIN_PASSWORD_ENV, ""))
+
+
+def _portals_owner_authenticated():
+    return bool(session.get("portals_owner_authenticated") is True)
+
+
+def portals_owner_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        signed_in_at = session.get("portals_owner_signed_in_at", "")
+        try:
+            signed_in = datetime.fromisoformat(signed_in_at)
+            expired = datetime.utcnow() - signed_in > timedelta(hours=8)
+        except (TypeError, ValueError):
+            expired = True
+        if not _portals_owner_authenticated() or expired:
+            session.pop("portals_owner_authenticated", None)
+            session.pop("portals_owner_signed_in_at", None)
+            return redirect(url_for("portals_owner_login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def _portals_client_hash():
+    raw = "|".join([
+        request.remote_addr or "unknown",
+        request.headers.get("User-Agent", "")[:240],
+    ])
+    return hashlib.sha256((str(app.secret_key) + "|" + raw).encode("utf-8", "ignore")).hexdigest()
+
+
+def _portals_owner_rate_limited():
+    init_portals_business_db()
+    row = _portals_db_query(
+        "SELECT locked_until FROM portal_admin_attempts WHERE client_hash=?",
+        (_portals_client_hash(),),
+    )
+    if not row or not row[0]["locked_until"]:
+        return False
+    try:
+        return datetime.fromisoformat(row[0]["locked_until"]) > datetime.utcnow()
+    except ValueError:
+        return False
+
+
+def _portals_owner_failed_login():
+    client_hash = _portals_client_hash()
+    now = datetime.utcnow()
+    row = _portals_db_query(
+        "SELECT window_started, failed_count FROM portal_admin_attempts WHERE client_hash=?",
+        (client_hash,),
+    )
+    if row:
+        try:
+            window_start = datetime.fromisoformat(row[0]["window_started"])
+        except ValueError:
+            window_start = now - timedelta(hours=1)
+        count = int(row[0]["failed_count"] or 0) + 1 if now - window_start < timedelta(minutes=15) else 1
+    else:
+        window_start, count = now, 1
+    locked_until = (now + timedelta(minutes=15)).isoformat(timespec="seconds") if count >= 8 else ""
+    _portals_db_execute(
+        "INSERT INTO portal_admin_attempts(client_hash,window_started,failed_count,locked_until) VALUES(?,?,?,?) "
+        "ON CONFLICT(client_hash) DO UPDATE SET window_started=excluded.window_started,failed_count=excluded.failed_count,locked_until=excluded.locked_until",
+        (client_hash, window_start.isoformat(timespec="seconds"), count, locked_until),
+    )
+
+
+def _portals_owner_successful_login():
+    _portals_db_execute("DELETE FROM portal_admin_attempts WHERE client_hash=?", (_portals_client_hash(),))
+
+
+def _portals_business_noindex(response):
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+@app.after_request
+def portals_business_page_analytics(response):
+    """Count successful public HTML page views without storing raw IP addresses."""
+    try:
+        if (
+            request.method == "GET"
+            and response.status_code == 200
+            and response.mimetype == "text/html"
+            and request.endpoint in PORTALS_PUBLIC_ENDPOINTS
+            and "noindex" not in response.headers.get("X-Robots-Tag", "").lower()
+        ):
+            ua = request.headers.get("User-Agent", "")[:240]
+            ua_lower = ua.lower()
+            bot_tokens = ("bot", "crawler", "spider", "slurp", "facebookexternalhit", "preview")
+            if not any(token in ua_lower for token in bot_tokens):
+                ref_host = urllib.parse.urlsplit(request.referrer or "").netloc[:180]
+                visitor_hash = _portals_client_hash()
+                _portals_db_execute(
+                    "INSERT INTO portal_page_views(path,referrer_host,user_agent,visitor_hash) VALUES(?,?,?,?)",
+                    (request.path[:300], ref_host, ua, visitor_hash),
+                )
+    except Exception as exc:
+        app.logger.warning("Portals page analytics could not be recorded: %s", exc)
+    if request.path.startswith("/owner"):
+        _portals_business_noindex(response)
+    elif response.mimetype == "text/html" and request.endpoint not in PORTALS_PUBLIC_ENDPOINTS:
+        # Keep private workspaces, live school pages, login and synthetic demos
+        # out of search indexes even if a crawler discovers a deep URL.
+        response.headers.setdefault("X-Robots-Tag", "noindex, follow")
+    return response
+
+
+@app.route("/owner", methods=["GET", "POST"])
+def portals_owner_login():
+    if _portals_owner_authenticated():
+        return redirect(url_for("portals_owner_dashboard"))
+    if request.method == "POST":
+        _verify_portals_csrf()
+        if _portals_owner_rate_limited():
+            flash("Too many unsuccessful sign-in attempts. Try again in 15 minutes.", "error")
+            return render_template("portals_owner_login.html", configured=_portals_owner_configured()), 429
+        configured_name = os.environ.get(PORTALS_ADMIN_NAME_ENV, "").strip()
+        configured_password = os.environ.get(PORTALS_ADMIN_PASSWORD_ENV, "")
+        supplied_name = request.form.get("admin_name", "").strip()
+        supplied_password = request.form.get("admin_password", "")
+        valid_name = bool(configured_name) and secrets.compare_digest(supplied_name, configured_name)
+        valid_password = bool(configured_password) and secrets.compare_digest(supplied_password, configured_password)
+        if valid_name and valid_password:
+            _portals_owner_successful_login()
+            # Rotate the signed session state after authentication.
+            session.clear()
+            session["portals_owner_authenticated"] = True
+            session["portals_owner_signed_in_at"] = datetime.utcnow().isoformat(timespec="seconds")
+            session.permanent = True
+            portals_csrf_token()
+            next_path = request.args.get("next", "")
+            if not next_path.startswith("/") or next_path.startswith("//") or "\\" in next_path:
+                next_path = url_for("portals_owner_dashboard")
+            return redirect(next_path)
+        _portals_owner_failed_login()
+        flash("The name or password was not recognised.", "error")
+    return render_template("portals_owner_login.html", configured=_portals_owner_configured())
+
+
+@app.route("/owner/logout", methods=["POST"])
+@portals_owner_required
+def portals_owner_logout():
+    _verify_portals_csrf()
+    session.pop("portals_owner_authenticated", None)
+    session.pop("portals_owner_signed_in_at", None)
+    flash("You have been signed out.", "success")
+    return redirect(url_for("portals_owner_login"))
+
+
+@app.route("/owner/dashboard")
+@portals_owner_required
+def portals_owner_dashboard():
+    init_portals_business_db()
+    today = datetime.utcnow().date().isoformat()
+    today_views = _portals_db_query("SELECT COUNT(*) AS n FROM portal_page_views WHERE date(viewed_at)=?", (today,))[0]["n"]
+    last_30 = _portals_db_query("SELECT COUNT(*) AS n FROM portal_page_views WHERE viewed_at >= datetime('now','-30 day')")[0]["n"]
+    unique_30 = _portals_db_query("SELECT COUNT(DISTINCT visitor_hash) AS n FROM portal_page_views WHERE viewed_at >= datetime('now','-30 day')")[0]["n"]
+    enquiry_total = _portals_db_query("SELECT COUNT(*) AS n FROM portal_enquiries")[0]["n"]
+    pending_total = _portals_db_query("SELECT COUNT(*) AS n FROM portal_enquiries WHERE status='Pending'")[0]["n"]
+    accepted_total = _portals_db_query("SELECT COUNT(*) AS n FROM portal_enquiries WHERE status='Accepted'")[0]["n"]
+    contacts_total = _portals_db_query("SELECT COUNT(*) AS n FROM portal_whatsapp_contacts")[0]["n"]
+    enquiries = _portals_db_query("SELECT * FROM portal_enquiries ORDER BY id DESC LIMIT 50")
+    contacts = _portals_db_query("SELECT * FROM portal_whatsapp_contacts ORDER BY id DESC LIMIT 100")
+    top_pages = _portals_db_query("SELECT path,COUNT(*) AS views FROM portal_page_views WHERE viewed_at >= datetime('now','-30 day') GROUP BY path ORDER BY views DESC LIMIT 8")
+    daily_views = _portals_db_query("SELECT date(viewed_at) AS day,COUNT(*) AS views FROM portal_page_views WHERE viewed_at >= datetime('now','-13 day') GROUP BY date(viewed_at) ORDER BY day")
+    response = app.make_response(render_template(
+        "portals_owner_dashboard.html",
+        today_views=today_views, last_30=last_30, unique_30=unique_30,
+        enquiry_total=enquiry_total, pending_total=pending_total,
+        accepted_total=accepted_total, contacts_total=contacts_total,
+        enquiries=enquiries, contacts=contacts, top_pages=top_pages,
+        daily_views=daily_views, admin_name=os.environ.get(PORTALS_ADMIN_NAME_ENV, "Owner"),
+    ))
+    return _portals_business_noindex(response)
+
+
+@app.route("/owner/enquiry/<int:enquiry_id>/status", methods=["POST"])
+@portals_owner_required
+def portals_owner_update_enquiry(enquiry_id):
+    _verify_portals_csrf()
+    status = request.form.get("status", "").strip()
+    if status not in PORTALS_OWNER_STATUSES:
+        abort(400)
+    notes = request.form.get("admin_notes", "").strip()[:2000]
+    _portals_db_execute("UPDATE portal_enquiries SET status=?,admin_notes=? WHERE id=?", (status, notes, enquiry_id))
+    flash("Project request updated.", "success")
+    return redirect(url_for("portals_owner_dashboard") + "#requests")
+
+
+@app.route("/owner/contacts/add", methods=["POST"])
+@portals_owner_required
+def portals_owner_add_contact():
+    _verify_portals_csrf()
+    name = request.form.get("full_name", "").strip()[:160]
+    phone = request.form.get("phone", "").strip()[:40]
+    if not name or len(re.sub(r"\D", "", phone)) < 9:
+        flash("Enter a contact name and a valid phone number.", "error")
+        return redirect(url_for("portals_owner_dashboard") + "#contacts")
+    _portals_db_execute(
+        "INSERT INTO portal_whatsapp_contacts(full_name,organisation,phone,email,notes) VALUES(?,?,?,?,?)",
+        (name, request.form.get("organisation", "").strip()[:160], phone,
+         request.form.get("email", "").strip()[:200], request.form.get("notes", "").strip()[:1000]),
+    )
+    flash("WhatsApp contact saved.", "success")
+    return redirect(url_for("portals_owner_dashboard") + "#contacts")
+
+
+@app.route("/owner/backup")
+@portals_owner_required
+def portals_owner_backup():
+    init_portals_business_db()
+    temp_path = DATA_DIR / f"portals-business-backup-{uuid.uuid4().hex}.sqlite3"
+    with _PORTALS_DB_LOCK:
+        source = _portals_db_connect()
+        target = sqlite3.connect(temp_path)
+        try:
+            source.backup(target)
+            target.commit()
+        finally:
+            target.close()
+            source.close()
+    try:
+        payload = temp_path.read_bytes()
+    finally:
+        temp_path.unlink(missing_ok=True)
+    filename = "portals-business-backup-" + datetime.utcnow().strftime("%Y%m%d-%H%M%S") + ".sqlite3"
+    return send_file(io.BytesIO(payload), mimetype="application/vnd.sqlite3", as_attachment=True, download_name=filename, max_age=0)
+
+
+@app.route("/owner/restore", methods=["POST"])
+@portals_owner_required
+def portals_owner_restore():
+    global _PORTALS_DB_READY
+    _verify_portals_csrf()
+    upload = request.files.get("backup_file")
+    if not upload or not upload.filename or Path(upload.filename).suffix.lower().lstrip(".") not in PORTALS_BACKUP_ALLOWED_EXT:
+        flash("Choose a Portals business SQLite backup (.db, .sqlite or .sqlite3).", "error")
+        return redirect(url_for("portals_owner_dashboard") + "#backup")
+    temp_path = DATA_DIR / f".portals-restore-{uuid.uuid4().hex}.sqlite3"
+    safety_copy = DATA_DIR / ("portals-business-pre-restore-" + datetime.utcnow().strftime("%Y%m%d-%H%M%S") + ".sqlite3")
+    try:
+        upload.save(temp_path)
+        if temp_path.stat().st_size > 50 * 1024 * 1024:
+            raise ValueError("The backup exceeds the 50 MB restore limit.")
+        check = sqlite3.connect(temp_path)
+        try:
+            integrity = check.execute("PRAGMA integrity_check").fetchone()
+            tables = {row[0] for row in check.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            required = {"portal_page_views", "portal_enquiries", "portal_whatsapp_contacts", "portal_admin_attempts"}
+            if not integrity or integrity[0] != "ok" or not required.issubset(tables):
+                raise ValueError("The file is not a valid Portals business database backup.")
+            required_columns = {
+                "portal_page_views": {"id", "viewed_at", "path", "referrer_host", "user_agent", "visitor_hash"},
+                "portal_enquiries": {"id", "created_at", "full_name", "organisation", "email", "phone", "service", "package", "budget", "project_details", "configuration", "whatsapp_consent", "status", "admin_notes", "source_path"},
+                "portal_whatsapp_contacts": {"id", "enquiry_id", "created_at", "full_name", "organisation", "phone", "email", "notes"},
+                "portal_admin_attempts": {"client_hash", "window_started", "failed_count", "locked_until"},
+            }
+            for table_name, expected_columns in required_columns.items():
+                actual_columns = {row[1] for row in check.execute(f"PRAGMA table_info({table_name})")}
+                if not expected_columns.issubset(actual_columns):
+                    raise ValueError("The SQLite file is missing required Portals business fields.")
+        finally:
+            check.close()
+        init_portals_business_db()
+        with _PORTALS_DB_LOCK:
+            current = _portals_db_connect()
+            backup_conn = sqlite3.connect(safety_copy)
+            try:
+                current.backup(backup_conn)
+                backup_conn.commit()
+            finally:
+                backup_conn.close()
+                current.close()
+            os.replace(temp_path, PORTALS_DB_PATH)
+            _PORTALS_DB_READY = False
+            init_portals_business_db()
+        flash("Business database restored. A pre-restore safety copy was retained on the server.", "success")
+    except Exception as exc:
+        app.logger.exception("Portals business database restore failed")
+        flash("Restore was not completed: " + str(exc)[:220], "error")
+    finally:
+        temp_path.unlink(missing_ok=True)
+    return redirect(url_for("portals_owner_dashboard") + "#backup")
+
+
+@app.route("/request-project", methods=["POST"])
+def portals_submit_project_request():
+    _verify_portals_csrf()
+    # Honeypot field: real people should leave this empty.
+    if request.form.get("website", "").strip():
+        return redirect(url_for("portals_business_home") + "#contact")
+    name = request.form.get("full_name", "").strip()[:160]
+    email = request.form.get("email", "").strip()[:200]
+    phone = request.form.get("phone", "").strip()[:40]
+    service = request.form.get("service", "").strip()[:120]
+    if not name or not service or (not email and not phone):
+        flash("Please provide your name, the service required and at least one contact method.", "error")
+        return redirect(url_for("portals_business_home") + "#contact")
+    recent = session.get("portals_enquiry_submitted_at")
+    if recent:
+        try:
+            if datetime.utcnow() - datetime.fromisoformat(recent) < timedelta(seconds=30):
+                flash("Please wait a moment before submitting another request.", "error")
+                return redirect(url_for("portals_business_home") + "#contact")
+        except ValueError:
+            pass
+    organisation = request.form.get("organisation", "").strip()[:160]
+    package = request.form.get("package", "").strip()[:80]
+    budget = request.form.get("budget", "").strip()[:80]
+    details = request.form.get("project_details", "").strip()[:5000]
+    configuration = request.form.get("configuration", "").strip()[:1000]
+    whatsapp_consent = 1 if request.form.get("whatsapp_consent") == "yes" and phone else 0
+    init_portals_business_db()
+    enquiry_id = _portals_db_execute(
+        "INSERT INTO portal_enquiries(full_name,organisation,email,phone,service,package,budget,project_details,configuration,whatsapp_consent,source_path) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        (name, organisation, email, phone, service, package, budget, details, configuration, whatsapp_consent, urllib.parse.urlsplit(request.referrer or "/").path or "/"),
+    )
+    if whatsapp_consent:
+        _portals_db_execute(
+            "INSERT INTO portal_whatsapp_contacts(enquiry_id,full_name,organisation,phone,email,notes) VALUES(?,?,?,?,?,?)",
+            (enquiry_id, name, organisation, phone, email, "Opted in through project request form."),
+        )
+    session["portals_enquiry_submitted_at"] = datetime.utcnow().isoformat(timespec="seconds")
+    flash("Your project request has been received. The team will review the brief and contact you using the details supplied.", "success")
+    return redirect(url_for("portals_business_home") + "#contact")
 
 
 # -------------------------
@@ -8454,6 +9472,7 @@ def too_large(error):
 
 with app.app_context():
     init_db()
+    init_portals_business_db()
     migrate_legacy_student_store()
     backfill_student_allocations()
 try:

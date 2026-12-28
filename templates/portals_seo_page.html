@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="{{ page.description }}">
+  <meta name="author" content="Toror Technology and Innovations Ltd">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <link rel="canonical" href="{{ portals_public_base_url }}{{ page.path }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Portals by Toror">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:url" content="{{ portals_public_base_url }}{{ page.path }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page.title }}">
+  <meta name="twitter:description" content="{{ page.description }}">
+  <title>{{ page.title }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/brand/portals-mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portals-business.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portals-seo-pages.css') }}">
+  <script type="application/ld+json">{{ seo_schema|tojson }}</script>
+</head>
+<body class="pt-site pt-service-page pt-seo-page">
+  <div class="pt-grain" aria-hidden="true"></div>
+  <header class="pt-header">
+    <a class="pt-brand" href="/" aria-label="Portals by Toror home"><img src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt="" width="44" height="44"><span><b>PORTALS</b><small>BY TOROR TECHNOLOGY</small></span></a>
+    <nav class="pt-nav" aria-label="Main navigation">
+      <a href="/website-design-kenya">Websites</a><a href="/mobile-app-development">Mobile apps</a><a href="/custom-software-development-kenya">Software</a><a href="/school-portals">School portals</a><a href="/pricing-kenya">Pricing & estimates</a>
+    </nav>
+    <a class="pt-header-cta" href="/?service=Custom%20software%20development#contact">Request a proposal ↗</a>
+  </header>
+  <main>
+    <nav class="pt-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>／</span><span>{{ page.service }}</span></nav>
+    <section class="pt-seo-hero">
+      <div class="pt-wrap pt-seo-hero-grid">
+        <div class="pt-seo-hero-copy">
+          <div class="pt-section-index">{{ page.eyebrow }}</div>
+          <h1>{{ page.headline_a }}<br><em>{{ page.headline_b }}</em></h1>
+          <p>{{ page.lead }}</p>
+          <div class="pt-seo-actions"><a class="pt-btn pt-btn-gold" href="{{ page.primary_url }}">{{ page.primary_label }} ↗</a><a class="pt-btn pt-btn-outline" href="{{ page.secondary_url }}">{{ page.secondary_label }} ↗</a></div>
+          <div class="pt-seo-facts">{% for fact in page.facts %}<span><i>✦</i>{{ fact }}</span>{% endfor %}</div>
+        </div>
+        <aside class="pt-seo-orbit" aria-label="Portals by Toror service summary">
+          <div class="pt-seo-orbit-ring ring-a"></div><div class="pt-seo-orbit-ring ring-b"></div><div class="pt-seo-orbit-core"><span>TTI</span><b>PORTALS</b><small>BY TOROR</small></div>
+          <div class="pt-seo-orbit-note">SCOPE<br>DESIGN<br>DEVELOP<br>DEPLOY</div>
+        </aside>
+      </div>
+    </section>
+
+    {% if page.packages %}
+    <section class="pt-seo-packages pt-wrap">
+      <div class="pt-section-index">DEVELOPMENT GUIDE / PACKAGE LEVELS</div>
+      <div class="pt-seo-package-grid">
+        {% for item in page.packages %}<article class="pt-seo-package"><span>{{ item.tag }}</span><h2>{{ item.name }}</h2><strong>{{ item.price }}</strong><small>{{ item.basis }}</small><p>{{ item.text }}</p></article>{% endfor %}
+      </div>
+      {% if page.pricing_note %}<p class="pt-seo-note">{{ page.pricing_note }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if page.cost_rows %}
+    <section class="pt-seo-cost pt-wrap">
+      <div class="pt-section-index">COST COMPARISON / KENYA SHILLINGS</div><h2>Illustrative ownership cost</h2>
+      <div class="pt-seo-table-wrap"><table><thead><tr><th>Plan</th><th>Development</th><th>Year one*</th><th>Three years*</th></tr></thead><tbody>{% for row in page.cost_rows %}<tr><th>{{ row.plan }}</th><td>{{ row.development }}</td><td>{{ row.year1 }}</td><td>{{ row.three_year }}</td></tr>{% endfor %}</tbody></table></div>
+      <p class="pt-seo-note">*Includes the stated annual hosting/maintenance guide. {{ page.pricing_note }}</p>
+    </section>
+    {% endif %}
+
+    {% if page.addons %}
+    <section class="pt-seo-addons pt-wrap"><div class="pt-section-index">OPTIONAL MODULE GUIDE</div><h2>Additional scope to discuss</h2><div class="pt-seo-addon-grid">{% for item in page.addons %}<div><span>{{ item.name }}</span><b>{{ item.price }}</b></div>{% endfor %}</div><p class="pt-seo-note">These are estimator guide amounts for optional scope. The final proposal must confirm whether each module is already included in the selected plan before any amount is charged.</p></section>
+    {% endif %}
+
+    <div class="pt-seo-content pt-wrap">
+      {% for section in page.sections %}
+      <section class="pt-seo-section">
+        <div class="pt-section-index">{{ section.label }}</div>
+        <div class="pt-seo-section-heading"><h2>{{ section.title }}</h2><p>{{ section.intro }}</p></div>
+        <div class="pt-seo-card-grid">{% for card in section.cards %}<article><span>{{ "%02d"|format(loop.index) }}</span><h3>{{ card.title }}</h3><p>{{ card.text }}</p></article>{% endfor %}</div>
+      </section>
+      {% endfor %}
+    </div>
+
+    {% if page.faq %}
+    <section class="pt-seo-faq pt-wrap"><div class="pt-section-index">QUESTIONS / ANSWERS</div><div class="pt-seo-faq-grid"><div><h2>Before you<br><em>make a decision.</em></h2><p>Review the practical questions that affect scope, cost, integrations and ownership. The written proposal should answer any institution-specific requirement.</p></div><div class="pt-seo-faq-list">{% for item in page.faq %}<details><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details>{% endfor %}</div></div></section>
+    {% endif %}
+
+    {% if page.disclaimer %}<section class="pt-seo-disclaimer pt-wrap"><b>IMPLEMENTATION NOTE</b><p>{{ page.disclaimer }}</p></section>{% endif %}
+
+    {% if page.related %}
+    <section class="pt-seo-related pt-wrap"><div class="pt-section-index">RELATED SERVICES & GUIDES</div><div class="pt-seo-related-grid">{% for item in page.related %}<a href="{{ item.url }}"><b>{{ item.title }} <span>↗</span></b><small>{{ item.text }}</small></a>{% endfor %}</div></section>
+    {% endif %}
+
+    <section class="pt-seo-final"><div class="pt-wrap"><div class="pt-section-index">TOROR TECHNOLOGY / KENYA</div><h2>Bring the requirement.<br><em>Let's define the right build.</em></h2><p>Share your objectives, intended users, preferred launch period and any existing systems. We will review the brief and prepare a proposal based on the actual scope.</p><a class="pt-btn pt-btn-gold" href="/?service=Custom%20software%20development#contact">Start a project enquiry ↗</a></div></section>
+  </main>
+  <footer class="pt-service-footer"><a href="/">PORTALS BY TOROR TECHNOLOGY</a><span>Toror Technology and Innovations Ltd. · All rights reserved.</span><a href="/school-portals">School portals ↗</a><a href="/">Return home ↗</a></footer>
+</body>
+</html>
