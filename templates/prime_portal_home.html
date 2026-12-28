@@ -4,22 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b35">
-  <meta name="description" content="Explore Prime Schools Portal through open Basic, VIP and VVIP previews.">
+  <meta name="description" content="Explore Prime Schools Portal Basic, VIP and VVIP school management portal demonstrations by Portals by Toror Technology in Kenya.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://portals.kenyanschools.co.ke/prime">
   <title>Prime Schools Portal | Explore the plans</title>
-  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/brand/portals-mark.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-luxe.css') }}">
 </head>
 <body class="prime-public-home">
   <header class="prime-topbar">
     <a class="prime-brand" href="/prime" aria-label="Prime Schools Portal home">
-      <span class="prime-brand-mark">P</span>
+      <img class="prime-luxe-mark" src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt="">
       <span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span>
     </a>
     <nav class="prime-top-links" aria-label="Main navigation">
       <a href="#plans">Portal plans</a>
       <a href="#roles">Explore roles</a>
-      <a href="/register">First-time school setup</a>
-      <a class="prime-top-login" href="/login">School staff sign in</a>
+      <a href="/school-preview">Public school website sample</a>
+      <a class="prime-top-login" href="/">Portals by Toror</a>
     </nav>
   </header>
 
@@ -31,7 +34,7 @@
         <p>Explore the real Prime portal experience before choosing a plan. Open a role, move through its workspace and see how each subscription level is organised.</p>
         <div class="prime-hero-actions">
           <a class="prime-button prime-button-primary" href="#plans">Explore portal plans <span aria-hidden="true">→</span></a>
-          <a class="prime-button prime-button-quiet" href="/school-home">Institution home</a>
+          <a class="prime-button prime-button-quiet" href="/school-preview">View public school home</a>
         </div>
         <div class="prime-trust-row"><span>✓ No password for previews</span><span>✓ Sample data only</span><span>✓ No actions affect a school</span></div>
       </div>
@@ -92,6 +95,6 @@
       <div><strong>Safe, open demonstrations</strong><p>All public previews use fictional sample records. They do not expose live school accounts, learner details, payment records, backups or administrative controls. Live school portals remain protected by authentication.</p></div>
     </section>
   </main>
-  <footer class="prime-footer"><a class="prime-brand" href="/prime"><span class="prime-brand-mark">P</span><span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span></a><span>School management, thoughtfully connected.</span><a href="/login">School staff sign in ↗</a></footer>
+  <footer class="prime-footer prime-luxe-footer"><div><a class="prime-brand" href="/"><img class="prime-luxe-mark" src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt=""><span><strong>PORTALS</strong><small>BY TOROR TECHNOLOGY</small></span></a><p>Prime Schools Portal · School management, thoughtfully connected.</p></div><img class="prime-luxe-qr" src="{{ url_for('static', filename='img/brand/portals-qr.png') }}" alt="Portals website QR code"><span>© 2026 Portals by Toror. All rights reserved.<br>Powered by Toror Technology and Innovations Ltd.</span><a href="/school-preview">Public school website sample ↗</a></footer>
 </body>
 </html>

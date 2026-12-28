@@ -2926,14 +2926,65 @@ def _prime_preview_response(template_name: str, **context):
     return response
 
 
-@app.route("/prime")
 @app.route("/", endpoint="index")
+def portals_business_home():
+    """Public, indexable business front door for Portals by Toror."""
+    response = app.make_response(render_template("portals_home.html"))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+@app.route("/prime")
 def prime_portal_home():
-    return _prime_preview_response(
+    """Public plan selector for the Prime school portal demonstrations."""
+    response = app.make_response(render_template(
         "prime_portal_home.html",
         plan_labels=PRIME_PLAN_LABELS,
         role_options=PRIME_ROLE_OPTIONS,
-    )
+    ))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+@app.route("/school-preview")
+@app.route("/portal-home-preview")
+def public_school_preview():
+    """A fictional public-facing school website shown before any account portal."""
+    return _prime_preview_response("school_public_preview.html")
+
+
+@app.route("/mobile-app-development")
+def mobile_app_services():
+    response = app.make_response(render_template("mobile_apps.html"))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
+@app.route("/school-projects")
+def school_software_projects():
+    response = app.make_response(render_template("school_projects.html"))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
+@app.route("/robots.txt")
+def portals_robots():
+    body = "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\nDisallow: /admin\nDisallow: /prime/basic/\nDisallow: /prime/vip/\nDisallow: /prime/vvip/\nSitemap: https://portals.kenyanschools.co.ke/sitemap.xml\n"
+    return app.response_class(body, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def portals_sitemap():
+    body = """<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">
+  <url><loc>https://portals.kenyanschools.co.ke/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://portals.kenyanschools.co.ke/prime</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://portals.kenyanschools.co.ke/mobile-app-development</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://portals.kenyanschools.co.ke/school-projects</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+</urlset>"""
+    return app.response_class(body, mimetype="application/xml")
 
 
 @app.route("/school-home")

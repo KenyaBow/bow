@@ -33,7 +33,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000/` to explore the public plan previews. The live school sign-in is at `/login`. The original institution landing page is retained at `/school-home`.
+Open `http://127.0.0.1:5000/` to explore the Portals by Toror business website. Open `/prime` for the Basic, VIP and VVIP portal plan selector. The live school sign-in remains at `/login`; the original institution sign-in page is retained at `/school-home`.
 
 ## First school administrator setup
 
@@ -64,3 +64,27 @@ For a live school installation, configure persistent storage for the SQLite data
 ## KenyanSchools integration
 
 KenyanSchools can link to `/prime` or directly to any of the three plan routes. School requests, subscription billing, domain allocation and provisioning can remain managed by KenyanSchools, while this repository stays independently deployable as the Prime portal application.
+
+
+## Portals by Toror public business site
+
+The root route (`/`) is the public, indexable Portals by Toror business website for the custom domain `portals.kenyanschools.co.ke`. It presents website design, school portals, mobile applications and custom software services.
+
+Public pages:
+- `/` — Portals by Toror business homepage and school portal guide calculator.
+- `/mobile-app-development` — dedicated mobile application service page.
+- `/school-projects` — software and school project service page.
+- `/school-preview` — fictional public-facing school website sample (noindex).
+- `/prime` — Basic, VIP and VVIP Prime Schools Portal plan selector.
+- `/prime/<tier>/<role>` — read-only role demonstrations using synthetic sample records.
+
+The public calculator uses the KenyanSchools portal calculator starter estimates (not a live database sync): Basic KES 25,000, VIP KES 55,000, VVIP KES 95,000, annual hosting/maintenance KES 9,000, 50% initial deposit guide and the existing calculator add-on values. These are guide estimates only; confirm current rates and scope before quoting.
+
+SEO endpoints: `/robots.txt` and `/sitemap.xml`. The business homepage and service pages are indexable. The public sample school website and role-specific portal demonstrations are intentionally noindex.
+
+The public-facing school sample and Prime role previews do not expose live accounts. Production school workflows retain their normal authentication.
+
+
+### Custom domain
+
+Attach `portals.kenyanschools.co.ke` to the Render web service under Settings → Custom Domains, then create the exact DNS record and target Render provides. The public site uses this plural subdomain as its canonical hostname, sitemap location and QR destination.

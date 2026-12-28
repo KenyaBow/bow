@@ -8,11 +8,12 @@
   <title>{{ plan_label }} {{ role_label }} Workspace | Prime Schools Portal</title>
   <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-luxe.css') }}">
 </head>
 <body class="prime-demo-page">
   <header class="prime-demo-topbar">
-    <a class="prime-brand" href="/prime"><span class="prime-brand-mark">P</span><span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span></a>
-    <div class="prime-demo-top-actions"><span class="prime-readonly-chip"><i></i> PUBLIC DEMO · READ ONLY</span><a href="/login" class="prime-top-login">School staff sign in ↗</a></div>
+    <a class="prime-brand" href="/prime"><img class="prime-luxe-mark" src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt=""><span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span></a>
+    <div class="prime-demo-top-actions"><span class="prime-readonly-chip"><i></i> PUBLIC DEMO · READ ONLY</span><a href="/school-preview" class="prime-top-login">Public school website ↗</a></div>
   </header>
 
   <div class="prime-demo-shell">
@@ -80,7 +81,7 @@
         <div><span class="prime-bottom-icon">✓</span><span><b>Want this portal for your school?</b><small>School-specific setup, domain and plan access can be arranged through KenyanSchools.</small></span></div>
         <a href="/prime">Explore other plans <span>→</span></a>
       </section>
-      <footer class="prime-demo-footer"><span>Prime Schools Portal</span><span>Public plan preview · Synthetic data only</span><a href="/login">Live school login ↗</a></footer>
+      <footer class="prime-demo-footer"><span>Prime Schools Portal</span><span>Public plan preview · Synthetic data only</span><a href="/school-preview">Public school website ↗</a></footer>
     </main>
   </div>
 </body>
