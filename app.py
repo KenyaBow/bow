@@ -54,14 +54,46 @@ from pypdf import PdfReader, PdfWriter
 
 BASE_DIR = Path(__file__).resolve().parent
 INSTANCE_DIR = BASE_DIR / "instance"
-_render_data_dir = Path(os.environ.get("PERSISTENT_DATA_DIR", "/var/data"))
+
+# Render only makes /var/data writable when a persistent disk is attached at
+# that exact mount path. Never let a missing/misconfigured disk prevent the
+# public preview or application from booting. Prefer an explicitly configured
+# directory, then Render's persistent mount, and finally the instance folder.
+def _prepare_data_dir(path: Path) -> Path:
+    path = path.expanduser()
+    path.mkdir(parents=True, exist_ok=True)
+    probe = path / f".write-test-{os.getpid()}"
+    probe.write_text("ok", encoding="utf-8")
+    probe.unlink()
+    return path
+
+_data_candidates: list[Path] = []
 if os.environ.get("DATA_DIR"):
-    DATA_DIR = Path(os.environ["DATA_DIR"]).expanduser()
-elif os.environ.get("RENDER") and _render_data_dir.exists():
-    DATA_DIR = _render_data_dir
-else:
-    DATA_DIR = INSTANCE_DIR
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+    _data_candidates.append(Path(os.environ["DATA_DIR"]))
+if os.environ.get("PERSISTENT_DATA_DIR"):
+    _data_candidates.append(Path(os.environ["PERSISTENT_DATA_DIR"]))
+elif os.environ.get("RENDER"):
+    _data_candidates.append(Path("/var/data"))
+_data_candidates.append(INSTANCE_DIR)
+
+DATA_DIR = None
+_data_errors: list[str] = []
+for _candidate in _data_candidates:
+    try:
+        DATA_DIR = _prepare_data_dir(_candidate)
+        break
+    except OSError as _exc:
+        _data_errors.append(f"{_candidate}: {_exc}")
+
+if DATA_DIR is None:
+    raise RuntimeError("No writable data directory is available. " + "; ".join(_data_errors))
+
+PERSISTENT_STORAGE = DATA_DIR != INSTANCE_DIR
+if os.environ.get("RENDER") and not PERSISTENT_STORAGE:
+    print("WARNING: No writable Render persistent disk found. Using the ephemeral instance directory; database and uploads may be lost on restart. Attach a disk at /var/data or set PERSISTENT_DATA_DIR to its mount path.")
+for _error in _data_errors:
+    print(f"WARNING: Could not use configured data directory: {_error}")
+
 DB_PATH = DATA_DIR / "school.db"
 SECRET_FILE = DATA_DIR / "secret.key"
 UPLOAD_DIR = DATA_DIR / "uploads"
