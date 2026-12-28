@@ -1,488 +1,426 @@
+
 (() => {
-  const menuButton = document.querySelector('[data-menu-toggle]');
-  const nav = document.querySelector('[data-nav]');
-  const homesSidebar = document.querySelector('[data-homes-sidebar]');
-  const sidebarBackdrop = document.querySelector('[data-sidebar-close]');
-  if (menuButton && homesSidebar) {
-    const setSidebarOpen = (opened) => {
-      homesSidebar.classList.toggle('is-open', opened);
-      if (sidebarBackdrop) sidebarBackdrop.hidden = !opened;
-      menuButton.setAttribute('aria-expanded', String(opened));
-      menuButton.setAttribute('aria-label', opened ? 'Close categories' : 'Open categories');
-    };
-    menuButton.addEventListener('click', () => {
-      if (window.matchMedia('(max-width: 900px)').matches) {
-        setSidebarOpen(!homesSidebar.classList.contains('is-open'));
-      } else {
-        const layout = homesSidebar.closest('.browse-layout');
-        const collapsed = layout && layout.classList.toggle('sidebar-collapsed');
-        menuButton.setAttribute('aria-expanded', String(!collapsed));
-        menuButton.setAttribute('aria-label', collapsed ? 'Show categories' : 'Hide categories');
-      }
-    });
-    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
-    homesSidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setSidebarOpen(false)));
-  } else if (menuButton && nav) {
-    menuButton.addEventListener('click', () => {
-      const opened = nav.classList.toggle('open');
-      menuButton.setAttribute('aria-expanded', String(opened));
-      menuButton.setAttribute('aria-label', opened ? 'Close menu' : 'Open menu');
-    });
-    nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
-      nav.classList.remove('open'); menuButton.setAttribute('aria-expanded', 'false');
-    }));
+  const clock = document.getElementById("liveClock");
+  const selectedStudentId = window.SCHOOL_PORTAL?.selectedStudentId ?? null;
+  const sidebarDrawer = document.getElementById("sidebarDrawer");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const sidebarClose = document.getElementById("sidebarClose");
+  const scrollRail = document.getElementById("scrollRail");
+  const scrollThumb = document.getElementById("scrollThumb");
+  let deferredPrompt = null;
+  let scrollDrag = null;
+
+  const panels = Array.from(document.querySelectorAll(".workspace-panel"));
+
+  // On phones only, give every workspace a compact identity heading. This is
+  // injected once and does not alter desktop layout.
+  function ensureMobilePageHeading(){
+    if (!isPhoneLayout() || document.querySelector(".mobile-page-heading")) return;
+    const brand=document.querySelector(".brand-name")?.textContent?.trim();
+    const sub=document.querySelector(".brand-subtitle")?.textContent?.trim() || document.querySelector(".topbar h1")?.textContent?.trim();
+    const topTitle=document.querySelector(".topbar h1")?.textContent?.trim() || sub || "Dashboard";
+    const person=(document.querySelector(".topbar-subtitle")?.textContent || "").split("·")[0].replace(/^Welcome,\s*/i,"").trim();
+    if(!brand && !topTitle) return;
+    const el=document.createElement("div"); el.className="mobile-page-heading";
+    el.innerHTML=`<div class="institution"></div><div class="workspace"></div><div class="person"></div>`;
+    el.querySelector(".institution").textContent=brand || "Institution";
+    el.querySelector(".workspace").textContent=topTitle || "Dashboard";
+    if(person) el.querySelector(".person").textContent=person;
+    const content=document.querySelector("main.content") || document.body;
+    content.prepend(el);
   }
 
-  const moreMenuButton = document.querySelector('[data-more-toggle]');
-  const moreMenu = document.querySelector('[data-more-menu]');
-  if (moreMenuButton && moreMenu) {
-    const setMoreMenuOpen = (opened) => {
-      moreMenu.hidden = !opened;
-      moreMenuButton.setAttribute('aria-expanded', String(opened));
-    };
-    moreMenuButton.addEventListener('click', () => setMoreMenuOpen(moreMenu.hidden));
-    document.addEventListener('click', (event) => {
-      if (!moreMenu.hidden && !event.target.closest('.site-header-actions')) setMoreMenuOpen(false);
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function renderClock() {
+    if (!clock) return;
+    const d = new Date();
+    const datePart = d.toLocaleDateString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setMoreMenuOpen(false);
-    });
-    moreMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMoreMenuOpen(false)));
+    clock.textContent = `${datePart} • ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  renderClock();
+  setInterval(renderClock, 1000);
+
+  function isPhoneLayout() { return window.matchMedia && window.matchMedia("(max-width: 820px)").matches; }
+
+  function openSidebar() {
+    if (isPhoneLayout()) {
+      document.body.classList.add("mobile-nav-open");
+      document.body.classList.remove("sidebar-collapsed");
+    } else {
+      document.body.classList.remove("sidebar-collapsed");
+    }
   }
 
-  const offlineBanner = document.getElementById('offlineBanner');
-  const reflectConnection = () => { if (offlineBanner) offlineBanner.hidden = navigator.onLine; };
-  window.addEventListener('online', reflectConnection);
-  window.addEventListener('offline', reflectConnection);
-  reflectConnection();
-
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
+  function closeSidebar() {
+    if (isPhoneLayout()) {
+      document.body.classList.remove("mobile-nav-open");
+    } else {
+      document.body.classList.add("sidebar-collapsed");
+    }
   }
 
-  let installPrompt = null;
-  const installButtons = document.querySelectorAll('[data-install-pwa]');
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault(); installPrompt = event;
-    installButtons.forEach((button) => { button.hidden = false; });
-  });
-  installButtons.forEach((button) => button.addEventListener('click', async () => {
-    if (!installPrompt) {
-      alert('On Android, open your browser menu and choose “Install app” or “Add to Home screen”.');
+  function toggleSidebar() {
+    if (isPhoneLayout()) {
+      document.body.classList.toggle("mobile-nav-open");
+      document.body.classList.remove("sidebar-collapsed");
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+    }
+  }
+
+  function closeMobileOnOutside(event) {
+    if (!isPhoneLayout() || !document.body.classList.contains("mobile-nav-open")) return;
+    const target = event.target;
+    if (target?.closest?.(".sidebar") || target?.closest?.(".sidebar-toggle") || target?.closest?.("#prime-mobile-nav")) {
+      if (target?.closest?.(".sidebar a")) window.setTimeout(() => document.body.classList.remove("mobile-nav-open"), 60);
       return;
     }
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    installButtons.forEach((node) => { node.hidden = true; });
-  }));
-
-  document.querySelectorAll('form[data-confirm]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-      if (!window.confirm(form.dataset.confirm || 'Continue?')) event.preventDefault();
-    });
+    document.body.classList.remove("mobile-nav-open");
+  }
+  document.addEventListener("click", closeMobileOnOutside, true);
+  document.addEventListener("pointerdown", closeMobileOnOutside, true);
+  document.addEventListener("touchstart", closeMobileOnOutside, {passive:true, capture:true});
+  window.addEventListener("resize", () => {
+    if (!isPhoneLayout()) document.body.classList.remove("mobile-nav-open");
+  });
+  ensureMobilePageHeading();
+  window.addEventListener("resize", () => {
+    const existing=document.querySelector(".mobile-page-heading");
+    if (isPhoneLayout()) { if(!existing) ensureMobilePageHeading(); }
+    else existing?.remove();
   });
 
-  // Count only browser sessions that demonstrate a user interaction. Server-side
-  // page requests without an interaction remain unconfirmed and are not presented
-  // in the admin dashboard as likely-human engagement. This is a quality signal,
-  // not identity verification: sophisticated automation can still imitate users.
-  let engagementSent = false;
-  const markEngaged = (interaction) => {
-    if (engagementSent || document.visibilityState === 'hidden' || !window.APP_CSRF) return;
-    engagementSent = true;
-    fetch('/api/visitor-engagement', {
-      method: 'POST', credentials: 'same-origin', keepalive: true,
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.APP_CSRF},
-      body: JSON.stringify({interaction})
-    }).catch(() => { engagementSent = false; });
-  };
-  const engagementReadyAt = Date.now() + 1800;
-  const onHumanGesture = (kind) => {
-    if (Date.now() < engagementReadyAt) return;
-    markEngaged(kind);
-  };
-  document.addEventListener('pointerdown', () => onHumanGesture('pointer'), {passive: true});
-  document.addEventListener('touchstart', () => onHumanGesture('touch'), {passive: true});
-  document.addEventListener('keydown', () => onHumanGesture('keyboard'));
-  document.addEventListener('submit', () => onHumanGesture('form'), {capture: true});
-
-  const postLocation = async (latitude, longitude) => {
-    const response = await fetch('/api/location', {
-      method: 'POST', credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.APP_CSRF || ''},
-      body: JSON.stringify({latitude, longitude, consent: true})
-    });
-    if (!response.ok) throw new Error('Location could not be saved. Refresh the page and try again.');
-    return response.json();
-  };
-
-  document.querySelectorAll('[data-location-search]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const status = document.querySelector('[data-location-status]');
-      if (!navigator.geolocation) { if (status) status.textContent = 'This browser does not support device location. Search by area instead.'; return; }
-      button.disabled = true; button.textContent = 'Finding location…';
-      if (status) status.textContent = 'Your browser will ask permission to use your location.';
-      navigator.geolocation.getCurrentPosition(async (position) => {
-        try {
-          // The visitor has explicitly pressed “Use my location”. Browser permission is the consent gate.
-          // Save only the approximate rounded location for the admin's consent-based analytics.
-          await postLocation(position.coords.latitude, position.coords.longitude).catch(() => {});
-          const url = new URL(window.location.href);
-          url.pathname = '/homes';
-          url.searchParams.set('lat', position.coords.latitude.toFixed(6));
-          url.searchParams.set('lon', position.coords.longitude.toFixed(6));
-          if (status) status.textContent = 'Location found. Showing nearby places first…';
-          window.location.href = url.toString();
-        } catch (error) {
-          if (status) status.textContent = error.message || 'Could not use this location. Search by area instead.';
-          button.disabled = false; button.textContent = 'Use my location';
-        }
-      }, (error) => {
-        const messages = {1: 'Location permission was denied. Search by area instead.', 2: 'Your location is unavailable. Try again or search by area.', 3: 'Location request timed out. Try again.'};
-        if (status) status.textContent = messages[error.code] || 'Location could not be read.';
-        button.disabled = false; button.textContent = 'Use my location';
-      }, {enableHighAccuracy: false, timeout: 20000, maximumAge: 120000});
-    });
+  // Mobile drawer: tapping outside closes it; page navigation closes it automatically.
+  document.getElementById("prime-mobile-nav")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleSidebar();
   });
 
-  document.querySelectorAll('[data-share-visitor-location]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const status = button.parentElement && button.parentElement.querySelector('[data-location-status]');
-      if (!navigator.geolocation) { if (status) status.textContent = 'This browser does not support device location.'; return; }
-      const accepted = window.confirm('Share your approximate location for site analytics? The site stores a rounded area for this visit that authorized administrators can see. Your choice is optional.');
-      if (!accepted) { if (status) status.textContent = 'No location shared.'; return; }
-      button.disabled = true; button.textContent = 'Finding location…';
-      navigator.geolocation.getCurrentPosition(async (position) => {
-        try {
-          await postLocation(position.coords.latitude, position.coords.longitude);
-          if (status) status.textContent = 'Approximate area shared. You can continue using the site.';
-          button.textContent = 'Location shared';
-        } catch (error) {
-          if (status) status.textContent = error.message || 'Could not save location.';
-          button.disabled = false; button.textContent = 'Share my approximate location';
-        }
-      }, (error) => {
-        if (status) status.textContent = error.code === 1 ? 'Permission denied. No location was shared.' : 'Could not read location. Try again later.';
-        button.disabled = false; button.textContent = 'Share my approximate location';
-      }, {enableHighAccuracy: false, timeout: 12000, maximumAge: 60000});
-    });
+  // Gentle desktop sidebar edge scrolling: move the pointer near the top/bottom
+  // and the navigation rail eases in that direction instead of jumping.
+  let sidebarScrollFrame = null;
+  let sidebarPointerY = null;
+  function sidebarEdgeScroll(){
+    if (!sidebarPointerY || isPhoneLayout() || !sidebarDrawer) { sidebarScrollFrame=null; return; }
+    const rect=sidebarDrawer.getBoundingClientRect();
+    const edge=64;
+    let delta=0;
+    if(sidebarPointerY < rect.top+edge) delta=-2.2*(1-(sidebarPointerY-rect.top)/edge);
+    else if(sidebarPointerY > rect.bottom-edge) delta=2.2*(1-(rect.bottom-sidebarPointerY)/edge);
+    if(Math.abs(delta)>0.1) sidebarDrawer.scrollTop += delta;
+    sidebarScrollFrame=window.requestAnimationFrame(sidebarEdgeScroll);
+  }
+  sidebarDrawer?.addEventListener("mousemove",(event)=>{
+    sidebarPointerY=event.clientY;
+    if(!sidebarScrollFrame) sidebarScrollFrame=window.requestAnimationFrame(sidebarEdgeScroll);
   });
+  sidebarDrawer?.addEventListener("mouseleave",()=>{sidebarPointerY=null;});
 
-  document.querySelectorAll('[data-directions-panel]').forEach((panel) => {
-    const mode = panel.querySelector('[data-route-origin-mode]');
-    const originInput = panel.querySelector('[data-route-origin-place]');
-    const goButton = panel.querySelector('[data-route-go]');
-    const status = panel.querySelector('[data-route-status]');
-    const destination = panel.dataset.destination;
-    const preview = panel.querySelector('[data-route-map-preview]');
-    const frame = panel.querySelector('[data-route-map-frame]');
-    const openLink = panel.querySelector('[data-route-open]');
-    const syncMode = () => { if (originInput) originInput.hidden = !mode || mode.value !== 'place'; };
-    if (mode) { mode.addEventListener('change', syncMode); syncMode(); }
-    if (!goButton || !destination) return;
-
-    const showRoute = (origin, originLabel) => {
-      const embed = 'https://maps.google.com/maps?saddr=' + encodeURIComponent(origin) + '&daddr=' + encodeURIComponent(destination) + '&output=embed';
-      const route = 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(origin) + '&destination=' + encodeURIComponent(destination) + '&travelmode=driving';
-      if (frame) frame.src = embed;
-      if (preview) preview.hidden = false;
-      if (openLink) openLink.href = route;
-      if (status) status.textContent = 'Route from ' + originLabel + ' to this property. Use the full directions link for turn-by-turn navigation.';
-      goButton.disabled = false;
-      goButton.textContent = 'Update route';
-    };
-
-    goButton.addEventListener('click', () => {
-      if (mode && mode.value === 'place') {
-        const origin = (originInput && originInput.value || '').trim();
-        if (!origin) { if (status) status.textContent = 'Enter a starting place, estate or landmark.'; originInput && originInput.focus(); return; }
-        showRoute(origin, origin);
-        return;
-      }
-      if (!navigator.geolocation) { if (status) status.textContent = 'This browser does not support device location. Choose a starting place instead.'; return; }
-      goButton.disabled = true; goButton.textContent = 'Finding your location…';
-      if (status) status.textContent = 'Allow location access in your browser to draw the route from here.';
-      navigator.geolocation.getCurrentPosition((position) => {
-        const origin = position.coords.latitude.toFixed(6) + ',' + position.coords.longitude.toFixed(6);
-        showRoute(origin, 'your current location');
-      }, (error) => {
-        if (status) status.textContent = error.code === 1 ? 'Location permission denied. Choose a starting place instead.' : 'Could not read location. Choose a starting place instead.';
-        goButton.disabled = false; goButton.textContent = 'Draw route to this place';
-      }, {enableHighAccuracy: false, timeout: 20000, maximumAge: 120000});
-    });
-  });
-
-  document.querySelectorAll('[data-copy-url]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const value = button.getAttribute('data-copy-url') || window.location.origin + '/';
-      const initialText = button.textContent;
-      try {
-        await navigator.clipboard.writeText(value);
-        button.textContent = 'Link copied';
-        button.setAttribute('aria-live', 'polite');
-        window.setTimeout(() => { button.textContent = initialText; }, 1800);
-      } catch (_) {
-        window.prompt('Copy this invite link:', value);
-      }
-    });
-  });
-
-  const propertyLocationButton = document.querySelector('[data-property-location]');
-  if (propertyLocationButton) {
-    propertyLocationButton.addEventListener('click', () => {
-      const status = document.querySelector('[data-property-location-status]');
-      if (!navigator.geolocation) { if (status) status.textContent = 'This browser does not support device location.'; return; }
-      if (status) status.textContent = 'Use only when physically at the property or setting its known pin. Waiting for permission…';
-      propertyLocationButton.disabled = true;
-      navigator.geolocation.getCurrentPosition((position) => {
-        const lat = document.getElementById('latitudeInput');
-        const lon = document.getElementById('longitudeInput');
-        if (lat) lat.value = position.coords.latitude.toFixed(6);
-        if (lon) lon.value = position.coords.longitude.toFixed(6);
-        if (status) status.textContent = 'Coordinates filled. Confirm they point to the actual property before saving.';
-        propertyLocationButton.disabled = false;
-      }, (error) => {
-        if (status) status.textContent = error.code === 1 ? 'Permission denied. You can type known coordinates manually.' : 'Could not read location. Type known coordinates manually.';
-        propertyLocationButton.disabled = false;
-      }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 10000});
-    });
+  function getScrollMetrics() {
+    const doc = document.documentElement;
+    const scrollTop = window.scrollY || doc.scrollTop || 0;
+    const viewport = window.innerHeight || doc.clientHeight || 0;
+    const scrollHeight = Math.max(doc.scrollHeight, document.body?.scrollHeight || 0);
+    const maxScroll = Math.max(scrollHeight - viewport, 0);
+    return { scrollTop, viewport, scrollHeight, maxScroll };
   }
 
+  function syncScrollRail() {
+    if (!scrollRail || !scrollThumb) return;
+    const touchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (touchDevice || window.innerWidth <= 820) { scrollRail.classList.remove("visible"); scrollRail.style.display = "none"; return; }
+    const { scrollTop, viewport, scrollHeight, maxScroll } = getScrollMetrics();
+    const scrollable = maxScroll > 4;
+    if (!scrollable) {
+      scrollRail.classList.remove("visible");
+      scrollRail.style.display = "none";
+      return;
+    }
+    scrollRail.style.display = "flex";
+    const railHeight = scrollRail.clientHeight || Math.max(viewport - 32, 0);
+    const minThumb = 34;
+    const thumbHeight = Math.max(minThumb, Math.round((viewport / scrollHeight) * railHeight));
+    const thumbTop = maxScroll === 0 ? 0 : Math.round((scrollTop / maxScroll) * (railHeight - thumbHeight));
+    scrollThumb.style.height = `${thumbHeight}px`;
+    scrollThumb.style.top = `${Math.max(0, thumbTop)}px`;
+    scrollRail.classList.add("visible");
+  }
 
-  // On the finder, open a property in an in-page sheet. Only same-origin listing
-  // pages are fetched; external property portals are never followed from a card.
-  const propertyResults = document.querySelector('.finder-results');
-  if (propertyResults) {
-    const previewDialog = document.createElement('dialog');
-    previewDialog.className = 'property-preview-dialog';
-    previewDialog.setAttribute('aria-label', 'Property details');
-    previewDialog.innerHTML = `
-      <div class="property-preview-frame">
-        <div class="property-preview-top"><span class="property-preview-kicker">PROPERTY DETAILS</span><button type="button" class="property-preview-close" aria-label="Close property details" data-preview-close>×</button></div>
-        <div class="property-preview-content" data-preview-content><p>Loading property details…</p></div>
-      </div>`;
-    document.body.appendChild(previewDialog);
-    const content = previewDialog.querySelector('[data-preview-content]');
-    previewDialog.querySelector('[data-preview-close]').addEventListener('click', () => previewDialog.close());
-    previewDialog.addEventListener('click', (event) => {
-      if (event.target === previewDialog) previewDialog.close();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && previewDialog.open) previewDialog.close();
-    });
+  function scrollToFromRail(clientY) {
+    if (!scrollRail || !scrollThumb) return;
+    const { viewport, maxScroll } = getScrollMetrics();
+    const rect = scrollRail.getBoundingClientRect();
+    const thumbHeight = scrollThumb.offsetHeight || 34;
+    const offset = Math.min(Math.max(clientY - rect.top - (thumbHeight / 2), 0), Math.max(rect.height - thumbHeight, 0));
+    const ratio = rect.height - thumbHeight <= 0 ? 0 : offset / (rect.height - thumbHeight);
+    window.scrollTo({ top: ratio * maxScroll, behavior: "smooth" });
+  }
+  function showPanel(panelId, scrollTarget) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    panels.forEach((p) => p.classList.add("hidden"));
+    panel.classList.remove("hidden");
+    panel.classList.add("panel-reveal");
+    window.requestAnimationFrame(() => panel.classList.remove("panel-reveal"));
+    window.setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "start" }), 20);
+    if (scrollTarget) {
+      window.setTimeout(() => document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    }
+  }
+  function activateFromButton(button) {
+    const panelId = button.dataset.target;
+    const scrollTarget = button.dataset.scroll;
+    if (panelId) showPanel(panelId, scrollTarget);
+  }
 
-    const safeLocalImage = (source) => {
-      try {
-        const parsed = new URL(source, window.location.origin);
-        return parsed.origin === window.location.origin ? parsed.href : '';
-      } catch (_) { return ''; }
-    };
+  sidebarToggle?.addEventListener("click", toggleSidebar);
+  sidebarClose?.addEventListener("click", closeSidebar);
 
-    const plainTextSection = (title, value) => {
-      if (!value) return null;
-      const section = document.createElement('section');
-      section.className = 'property-preview-section';
-      const heading = document.createElement('h3');
-      heading.textContent = title;
-      const paragraph = document.createElement('p');
-      paragraph.textContent = value;
-      section.append(heading, paragraph);
-      return section;
-    };
-
-    const buildPreview = (sourceDoc) => {
-      content.replaceChildren();
-      const gallery = document.createElement('div');
-      gallery.className = 'property-preview-gallery';
-      const mainFigure = document.createElement('div');
-      mainFigure.className = 'property-preview-main-image';
-      const mainImage = sourceDoc.querySelector('.gallery-main img');
-      const thumbnails = [...sourceDoc.querySelectorAll('.gallery-thumbs img')];
-      const imageSources = [mainImage, ...thumbnails].filter(Boolean)
-        .map((image) => safeLocalImage(image.getAttribute('src'))).filter(Boolean)
-        .filter((source, index, all) => all.indexOf(source) === index);
-      if (imageSources.length) {
-        const hero = document.createElement('img');
-        hero.src = imageSources[0];
-        hero.alt = 'Property photograph';
-        hero.loading = 'eager';
-        mainFigure.appendChild(hero);
-        gallery.appendChild(mainFigure);
-        if (imageSources.length > 1) {
-          const rail = document.createElement('div');
-          rail.className = 'property-preview-thumbnails';
-          imageSources.forEach((source, index) => {
-            const thumb = document.createElement('button');
-            thumb.type = 'button';
-            thumb.className = 'property-preview-thumb' + (index === 0 ? ' is-active' : '');
-            thumb.setAttribute('aria-label', `View property photo ${index + 1}`);
-            const image = document.createElement('img');
-            image.src = source; image.alt = ''; image.loading = 'lazy';
-            thumb.appendChild(image);
-            thumb.addEventListener('click', () => {
-              hero.src = source;
-              rail.querySelectorAll('button').forEach((button) => button.classList.remove('is-active'));
-              thumb.classList.add('is-active');
-            });
-            rail.appendChild(thumb);
-          });
-          gallery.appendChild(rail);
-        }
-      } else {
-        const noPhoto = document.createElement('div');
-        noPhoto.className = 'property-preview-no-photo';
-        noPhoto.textContent = 'No property photographs available';
-        gallery.appendChild(noPhoto);
-      }
-      content.appendChild(gallery);
-
-      const detailHeading = sourceDoc.querySelector('.detail-heading');
-      if (detailHeading) {
-        const titleLine = document.createElement('div');
-        titleLine.className = 'property-preview-title-line';
-        const title = document.createElement('h2');
-        title.textContent = detailHeading.querySelector('h1')?.textContent.trim() || 'Property';
-        const price = detailHeading.querySelector('.detail-price');
-        titleLine.appendChild(title);
-        if (price) {
-          const priceNode = document.createElement('div');
-          priceNode.className = 'property-preview-price';
-          priceNode.textContent = price.innerText.replace(/\s+/g, ' ').trim();
-          titleLine.appendChild(priceNode);
-        }
-        content.appendChild(titleLine);
-        const location = detailHeading.querySelector('.detail-location');
-        if (location && location.textContent.trim()) {
-          const area = document.createElement('p');
-          area.className = 'property-preview-location';
-          area.textContent = location.textContent.replace(/\s+/g, ' ').trim();
-          content.appendChild(area);
-        }
-      }
-
-      const facts = sourceDoc.querySelector('.facts-grid');
-      if (facts) {
-        const clone = facts.cloneNode(true);
-        clone.classList.add('property-preview-facts');
-        content.appendChild(clone);
-      }
-
-      const allowedSections = new Set(['About this place', 'Condition', 'Water supply', 'Amenities and other details']);
-      sourceDoc.querySelectorAll('.detail-section').forEach((section) => {
-        const label = section.querySelector('h2')?.textContent.trim() || '';
-        if (!allowedSections.has(label)) return;
-        const paragraph = section.querySelector('p');
-        const built = plainTextSection(label, paragraph?.textContent.trim() || '');
-        if (built) content.appendChild(built);
-      });
-
-      const partnerPhone = sourceDoc.querySelector('.property-contact-number a[href^="tel:"]');
-      if (partnerPhone) {
-        const contact = document.createElement('section');
-        contact.className = 'property-preview-contact';
-        const title = document.createElement('h3'); title.textContent = 'Contact owner or agent';
-        const number = document.createElement('a');
-        number.href = partnerPhone.getAttribute('href');
-        number.textContent = partnerPhone.textContent.trim();
-        number.className = 'property-preview-phone';
-        contact.append(title, number);
-        content.appendChild(contact);
-      }
-    };
-
-    let previewRequest = 0;
-    const openPropertyPreview = async (href) => {
-      const target = new URL(href, window.location.origin);
-      if (target.origin !== window.location.origin || !target.pathname.startsWith('/listing/')) return;
-      const requestId = ++previewRequest;
-      content.innerHTML = '<p class="property-preview-loading">Loading property details…</p>';
-      if (typeof previewDialog.showModal === 'function' && !previewDialog.open) previewDialog.showModal();
-      else if (!previewDialog.open) { window.location.href = target.href; return; }
-      try {
-        const response = await fetch(target.href, {credentials: 'same-origin', cache: 'no-store', headers: {'X-PataMahali-Preview': '1'}});
-        if (!response.ok) throw new Error('Could not load property details.');
-        const html = await response.text();
-        if (requestId !== previewRequest || !previewDialog.open) return;
-        const parsed = new DOMParser().parseFromString(html, 'text/html');
-        if (!parsed.querySelector('.detail-layout')) throw new Error('Property page was not available.');
-        buildPreview(parsed);
-      } catch (_) {
-        if (previewDialog.open && requestId === previewRequest) {
-          content.replaceChildren();
-          const error = document.createElement('p');
-          error.className = 'property-preview-loading';
-          error.textContent = 'Details could not be loaded.';
-          const retryLink = document.createElement('a');
-          retryLink.href = target.pathname + target.search;
-          retryLink.textContent = ' Open property details on this site.';
-          error.appendChild(retryLink);
-          content.appendChild(error);
-        }
-      }
-    };
-
-    propertyResults.addEventListener('click', (event) => {
-      const link = event.target.closest('a[data-property-preview]');
-      if (!link || !propertyResults.contains(link)) return;
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = new URL(link.href, window.location.origin);
-      if (target.origin !== window.location.origin || !target.pathname.startsWith('/listing/')) return;
+  if (scrollRail && scrollThumb) {
+    const onPointerMove = (event) => {
+      if (!scrollDrag) return;
       event.preventDefault();
-      openPropertyPreview(target.href);
+      scrollToFromRail(event.clientY);
+    };
+    const stopDrag = () => {
+      if (!scrollDrag) return;
+      scrollDrag = null;
+      scrollRail.classList.remove("dragging");
+      syncScrollRail();
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", stopDrag);
+      window.removeEventListener("pointercancel", stopDrag);
+    };
+    scrollThumb.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      scrollDrag = true;
+      scrollRail.classList.add("dragging", "visible");
+      scrollThumb.setPointerCapture?.(event.pointerId);
+      scrollToFromRail(event.clientY);
+      window.addEventListener("pointermove", onPointerMove, { passive: false });
+      window.addEventListener("pointerup", stopDrag, { once: true });
+      window.addEventListener("pointercancel", stopDrag, { once: true });
+    });
+    scrollRail.addEventListener("click", (event) => {
+      if (event.target === scrollThumb) return;
+      scrollToFromRail(event.clientY);
+      syncScrollRail();
+    });
+    window.addEventListener("scroll", () => window.requestAnimationFrame(syncScrollRail), { passive: true });
+    window.addEventListener("resize", () => window.requestAnimationFrame(syncScrollRail));
+    window.addEventListener("load", syncScrollRail);
+    document.addEventListener("mouseenter", syncScrollRail, true);
+  }
+
+
+  // Universal hash navigation: plain #links on any dashboard should behave like
+  // the Admin panel controls, with a gentle reveal and room for the sticky top bar.
+  function scrollToHash(hash, push=false) {
+    if (!hash || hash === "#") return;
+    const id = decodeURIComponent(hash.replace(/^#/, ""));
+    const target = document.getElementById(id);
+    if (!target) return;
+    document.querySelectorAll('.hash-target-active').forEach(el => el.classList.remove('hash-target-active'));
+    target.classList.add('hash-target-active');
+    target.scrollIntoView({behavior:"smooth", block:"start"});
+    window.setTimeout(() => target.classList.remove('hash-target-active'), 900);
+    if (push && history.replaceState) history.replaceState(null, "", `#${id}`);
+  }
+  document.addEventListener('click', (event) => {
+    const a = event.target.closest('a[href^="#"]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    const target = document.getElementById(href.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    scrollToHash(href, true);
+  });
+  if (window.location.hash) window.setTimeout(() => scrollToHash(window.location.hash, false), 40);
+
+  // Shared hover navigation: on pointer devices, pointing at a section exposes
+  // its choices automatically; clicks still work for touch devices and keyboard users.
+  const pointerFine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  if (pointerFine) {
+    document.querySelectorAll('.nav-group').forEach(group => {
+      group.addEventListener('mouseenter', () => {
+        group.classList.add('pointer-open');
+        const toggle = group.querySelector('.nav-group-toggle');
+        toggle?.setAttribute('aria-expanded','true');
+      });
+      group.addEventListener('mouseleave', () => {
+        group.classList.remove('pointer-open');
+      });
     });
   }
 
+  document.querySelectorAll(".nav-group-toggle").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      const group = button.closest(".nav-group");
+      if (!group) return;
 
+      const willOpen = !group.classList.contains("open");
+      const sidebarScope = button.closest(".side-nav");
+      if (sidebarScope && willOpen) {
+        sidebarScope.querySelectorAll(".nav-group.open").forEach((openGroup) => {
+          if (openGroup !== group) {
+            openGroup.classList.remove("open");
+            openGroup.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
 
-  // Filter the full county directory by counties, constituencies, wards and common local names.
-  const countyFilter = document.querySelector('[data-county-filter]');
-  const countyCards = Array.from(document.querySelectorAll('[data-county-card]'));
-  const countyCount = document.querySelector('[data-county-result-count]');
-  const countyEmpty = document.querySelector('[data-county-empty]');
-  if (countyFilter && countyCards.length) {
-    const applyCountyFilter = () => {
-      const query = (countyFilter.value || '').trim().toLocaleLowerCase();
-      let visible = 0;
-      countyCards.forEach((card) => {
-        const haystack = (card.getAttribute('data-search-text') || card.textContent || '').toLocaleLowerCase();
-        const show = !query || haystack.includes(query);
-        card.hidden = !show;
-        if (show) visible += 1;
-      });
-      if (countyCount) countyCount.textContent = query ? `${visible} matching county${visible === 1 ? '' : 'ies'}` : `${countyCards.length} counties`;
-      if (countyEmpty) countyEmpty.hidden = visible > 0;
-    };
-    countyFilter.addEventListener('input', applyCountyFilter);
-    applyCountyFilter();
+      group.classList.toggle("open", willOpen);
+      button.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
+
+  document.querySelectorAll(".nav-action").forEach((button) => {
+    button.addEventListener("click", () => activateFromButton(button));
+  });
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", async () => {
+      try { await navigator.serviceWorker.register("/sw.js"); } catch (err) { console.warn("SW registration failed", err); }
+    });
   }
 
+  const modal = document.getElementById("studentModal");
+  const closeBtn = document.getElementById("closeStudentModal");
+  const openBtn = document.getElementById("openStudentBtn");
+  const modalEls = {
+    name: document.getElementById("modalStudentName"),
+    admission: document.getElementById("modalAdmission"),
+    grade: document.getElementById("modalGrade"),
+    status: document.getElementById("modalStatus"),
+    balance: document.getElementById("modalBalance"),
+    guardian: document.getElementById("modalGuardian"),
+    guardianPhone: document.getElementById("modalGuardianPhone"),
+    guardianEmail: document.getElementById("modalGuardianEmail"),
+    medical: document.getElementById("modalMedical"),
+    allergies: document.getElementById("modalAllergies"),
+    specialInfo: document.getElementById("modalSpecialInfo"),
+    paymentsBody: document.getElementById("modalPaymentsBody"),
+    editForm: document.getElementById("studentEditForm"),
+    editAdmissionNo: document.getElementById("editAdmissionNo"),
+    editFullName: document.getElementById("editFullName"),
+    editGrade: document.getElementById("editGrade"),
+    editPaymentStatus: document.getElementById("editPaymentStatus"),
+    editBalance: document.getElementById("editBalance"),
+    editActive: document.getElementById("editActive"),
+    editGuardianName: document.getElementById("editGuardianName"),
+    editGuardianPhone: document.getElementById("editGuardianPhone"),
+    editGuardianEmail: document.getElementById("editGuardianEmail"),
+    editMedical: document.getElementById("editMedical"),
+    editAllergies: document.getElementById("editAllergies"),
+    editSpecialInfo: document.getElementById("editSpecialInfo"),
+  };
 
-
-  // Narrow each county/constituency page without forcing visitors through a long list.
-  const placeFilter = document.querySelector('[data-place-filter]');
-  const placeCards = Array.from(document.querySelectorAll('[data-place-card]'));
-  const placeResultCount = document.querySelector('[data-place-result-count]');
-  if (placeFilter && placeCards.length) {
-    const applyPlaceFilter = () => {
-      const query = (placeFilter.value || '').trim().toLocaleLowerCase();
-      let visible = 0;
-      placeCards.forEach((card) => {
-        const haystack = (card.getAttribute('data-search-text') || card.textContent || '').toLocaleLowerCase();
-        const show = !query || haystack.includes(query);
-        card.hidden = !show;
-        if (show) visible += 1;
-      });
-      document.querySelectorAll('[data-place-group]').forEach((group) => {
-        group.hidden = !group.querySelector('[data-place-card]:not([hidden])');
-      });
-      document.querySelectorAll('[data-place-section]').forEach((section) => {
-        section.hidden = !section.querySelector('[data-place-card]:not([hidden])');
-      });
-      if (placeResultCount) placeResultCount.textContent = `${visible} matching option${visible === 1 ? '' : 's'}`;
-    };
-    placeFilter.addEventListener('input', applyPlaceFilter);
-    applyPlaceFilter();
+  function renderPaymentRows(payments = []) {
+    if (!modalEls.paymentsBody) return;
+    modalEls.paymentsBody.innerHTML = payments.length
+      ? payments.map(p => `
+        <tr>
+          <td>${(p.created_at || "").slice(0, 16)}</td>
+          <td>KES ${Number(p.amount || 0).toLocaleString()}</td>
+          <td>${p.method || ""}</td>
+          <td>${p.recorded_by_name || ""}</td>
+          <td><span class="pill ${String(p.status || "").toLowerCase()}">${p.status || ""}</span></td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="5" class="muted">No payments found.</td></tr>`;
   }
 
+  async function loadStudent(studentId) {
+    if (!studentId) return false;
+    try {
+      const res = await fetch(`/api/student/${studentId}`);
+      if (!res.ok) throw new Error("Failed to load student");
+      const data = await res.json();
+      const s = data.student;
+      modalEls.name.textContent = s.full_name || "Student";
+      modalEls.admission.textContent = s.admission_no || "";
+      modalEls.grade.textContent = s.grade || "";
+      modalEls.status.textContent = s.payment_status || "";
+      modalEls.balance.textContent = "KES " + Number(s.balance || 0).toLocaleString();
+      modalEls.guardian.textContent = s.guardian_name || "—";
+      modalEls.guardianPhone.textContent = s.guardian_phone || "—";
+      modalEls.guardianEmail.textContent = s.guardian_email || "—";
+      modalEls.medical.textContent = s.medical_condition || "—";
+      modalEls.allergies.textContent = s.allergies || "—";
+      modalEls.specialInfo.textContent = s.special_info || "—";
+      if (modalEls.editForm) modalEls.editForm.action = `/students/${studentId}/update`;
+      if (modalEls.editAdmissionNo) modalEls.editAdmissionNo.value = s.admission_no || "";
+      if (modalEls.editFullName) modalEls.editFullName.value = s.full_name || "";
+      if (modalEls.editGrade) modalEls.editGrade.value = s.grade || "";
+      if (modalEls.editPaymentStatus) modalEls.editPaymentStatus.value = s.payment_status || "Pending";
+      if (modalEls.editBalance) modalEls.editBalance.value = Number(s.balance || 0);
+      if (modalEls.editActive) modalEls.editActive.value = String(Number(s.active ?? 1));
+      if (modalEls.editGuardianName) modalEls.editGuardianName.value = s.guardian_name || "";
+      if (modalEls.editGuardianPhone) modalEls.editGuardianPhone.value = s.guardian_phone || "";
+      if (modalEls.editGuardianEmail) modalEls.editGuardianEmail.value = s.guardian_email || "";
+      if (modalEls.editMedical) modalEls.editMedical.value = s.medical_condition || "";
+      if (modalEls.editAllergies) modalEls.editAllergies.value = s.allergies || "";
+      if (modalEls.editSpecialInfo) modalEls.editSpecialInfo.value = s.special_info || "";
+      renderPaymentRows(data.payments || []);
+      if (modal && typeof modal.showModal === "function") {
+        try { modal.showModal(); } catch (_) { window.location.href = `/dashboard?student_id=${studentId}#students-panel`; }
+      } else {
+        window.location.href = `/dashboard?student_id=${studentId}#students-panel`;
+      }
+      return true;
+    } catch (err) {
+      console.warn(err);
+      const fallback = `/dashboard?student_id=${studentId}#students-panel`;
+      window.location.href = fallback;
+      return false;
+    }
+  }
+
+  document.querySelectorAll(".js-view-student").forEach(btn => btn.addEventListener("click", (e) => {
+    e.preventDefault?.();
+    loadStudent(btn.dataset.studentId);
+  }));
+  document.querySelectorAll(".student-row").forEach(row => row.addEventListener("click", (e) => {
+    if (e.target.closest("button, form, a")) return;
+    loadStudent(row.dataset.studentId);
+  }));
+  openBtn?.addEventListener("click", () => { if (selectedStudentId) loadStudent(selectedStudentId); });
+  if (selectedStudentId) {
+    window.setTimeout(() => loadStudent(selectedStudentId), 50);
+  }
+  closeBtn?.addEventListener("click", () => modal?.close());
+  modal?.addEventListener("click", (e) => {
+    const rect = modal.querySelector(".modal-card")?.getBoundingClientRect();
+    if (!rect) return;
+    const inDialog = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if (!inDialog) modal.close();
+  });
+
+  document.querySelectorAll("form").forEach(form => {
+    form.addEventListener("submit", () => {
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) {
+        btn.disabled = true;
+        setTimeout(() => btn.disabled = false, 3000);
+      }
+    });
+  });
+
+  if (panels.length) {
+    const defaultPanel = document.querySelector(".workspace-panel:not(.hidden)") || document.getElementById("home-panel") || panels[0];
+    if (defaultPanel) panels.forEach((p) => p !== defaultPanel && p.classList.add("hidden"));
+  }
+  syncScrollRail();
 })();
