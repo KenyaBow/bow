@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <meta name="description" content="Explore Prime Schools Portal through open Basic, VIP and VVIP previews.">
+  <title>Prime Schools Portal | Explore the plans</title>
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-preview.css') }}">
+</head>
+<body class="prime-public-home">
+  <header class="prime-topbar">
+    <a class="prime-brand" href="/prime" aria-label="Prime Schools Portal home">
+      <span class="prime-brand-mark">P</span>
+      <span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span>
+    </a>
+    <nav class="prime-top-links" aria-label="Main navigation">
+      <a href="#plans">Portal plans</a>
+      <a href="#roles">Explore roles</a>
+      <a href="/register">First-time school setup</a>
+      <a class="prime-top-login" href="/login">School staff sign in</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="prime-home-hero">
+      <div class="prime-hero-copy">
+        <div class="prime-eyebrow"><span class="prime-pulse-dot"></span> SCHOOL MANAGEMENT, CLEARLY ORGANISED</div>
+        <h1>One school portal.<br><span>Three levels of capability.</span></h1>
+        <p>Explore the real Prime portal experience before choosing a plan. Open a role, move through its workspace and see how each subscription level is organised.</p>
+        <div class="prime-hero-actions">
+          <a class="prime-button prime-button-primary" href="#plans">Explore portal plans <span aria-hidden="true">→</span></a>
+          <a class="prime-button prime-button-quiet" href="/school-home">Institution home</a>
+        </div>
+        <div class="prime-trust-row"><span>✓ No password for previews</span><span>✓ Sample data only</span><span>✓ No actions affect a school</span></div>
+      </div>
+      <div class="prime-hero-visual" aria-label="Portal dashboard preview illustration">
+        <div class="prime-window-bar"><span></span><span></span><span></span><b>PRIME / WORKSPACE</b></div>
+        <div class="prime-visual-layout">
+          <div class="prime-visual-sidebar"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="prime-visual-content">
+            <div class="prime-visual-title"><small>OVERVIEW</small><strong>Good morning, School Admin</strong></div>
+            <div class="prime-visual-stats"><div><small>LEARNERS</small><b>482</b><em>Across classes</em></div><div><small>ATTENDANCE</small><b>94.7%</b><em>Today's snapshot</em></div></div>
+            <div class="prime-visual-panel"><div class="prime-visual-lines"><i></i><i></i><i></i></div><div class="prime-visual-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          </div>
+        </div>
+        <div class="prime-visual-caption"><span class="prime-caption-icon">✦</span><span><b>Designed around each role</b><small>Admin · Teacher · Student · Parent · Staff</small></span></div>
+      </div>
+    </section>
+
+    <section class="prime-plan-section" id="plans">
+      <div class="prime-section-heading">
+        <div><div class="prime-eyebrow">CHOOSE YOUR EXPERIENCE</div><h2>Explore a portal level</h2></div>
+        <p>Each preview opens straight into the portal. No password or account is needed to explore sample screens.</p>
+      </div>
+      <div class="prime-plan-grid">
+        <article class="prime-plan-card plan-basic">
+          <div class="prime-plan-top"><span class="prime-plan-symbol">01</span><span class="prime-plan-tag">STARTER EXPERIENCE</span></div>
+          <h3>Basic</h3>
+          <p class="prime-plan-summary">The essential school workspace for everyday academic operations.</p>
+          <ul><li>Essential admin workspace</li><li>Teacher and learner tools</li><li>Attendance, assignments and results</li><li>School notices and timetable</li></ul>
+          <a class="prime-button prime-button-dark" href="{{ url_for('prime_demo', tier='basic', role='admin') }}">Explore Basic <span>→</span></a>
+        </article>
+        <article class="prime-plan-card plan-vip">
+          <div class="prime-plan-top"><span class="prime-plan-symbol">02</span><span class="prime-plan-tag">EXPANDED EXPERIENCE</span></div>
+          <h3>VIP</h3>
+          <p class="prime-plan-summary">More connected departments, insights and school operations.</p>
+          <ul><li>Everything in Basic</li><li>Finance and fee management</li><li>Library, transport and staff</li><li>Communications and analytics</li></ul>
+          <a class="prime-button prime-button-dark" href="{{ url_for('prime_demo', tier='vip', role='admin') }}">Explore VIP <span>→</span></a>
+        </article>
+        <article class="prime-plan-card plan-vvip">
+          <div class="prime-plan-top"><span class="prime-plan-symbol">03</span><span class="prime-plan-tag">COMPLETE EXPERIENCE</span></div>
+          <h3>VVIP</h3>
+          <p class="prime-plan-summary">The complete Prime experience with advanced school-wide tools.</p>
+          <ul><li>Everything in VIP</li><li>E-learning and examinations</li><li>Admissions and reception</li><li>ICT, AI, backups and workforce tools</li></ul>
+          <a class="prime-button prime-button-light" href="{{ url_for('prime_demo', tier='vvip', role='admin') }}">Explore VVIP <span>→</span></a>
+        </article>
+      </div>
+      <p class="prime-plan-note">Feature availability shown here is a product preview. Final school subscriptions can be configured before provisioning.</p>
+    </section>
+
+    <section class="prime-role-section" id="roles">
+      <div class="prime-role-heading"><div><div class="prime-eyebrow">FIRST-HAND PORTAL ACCESS</div><h2>Explore the different workspaces</h2></div><p>After selecting a plan, switch roles from inside the portal to explore the experience from each person's point of view.</p></div>
+      <div class="prime-role-pills">
+        {% for role in role_options %}<span><b>{{ role.icon }}</b>{{ role.label }}</span>{% endfor %}
+      </div>
+    </section>
+
+    <section class="prime-preview-safety">
+      <div class="prime-safety-icon">✓</div>
+      <div><strong>Safe, open demonstrations</strong><p>All public previews use fictional sample records. They do not expose live school accounts, learner details, payment records, backups or administrative controls. Live school portals remain protected by authentication.</p></div>
+    </section>
+  </main>
+  <footer class="prime-footer"><a class="prime-brand" href="/prime"><span class="prime-brand-mark">P</span><span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span></a><span>School management, thoughtfully connected.</span><a href="/login">School staff sign in ↗</a></footer>
+</body>
+</html>

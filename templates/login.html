@@ -1,3 +1,330 @@
-{% extends 'base.html' %}
-{% block title %}Sign in · {{ site_settings.get('site_name','PataMahali') }}{% endblock %}
-{% block content %}<section class="auth-single page-shell"><div class="form-card auth-card"><span class="eyebrow">House seeker account</span><h1>Welcome back.</h1><p>Sign in to keep your property enquiries connected to your account.</p><form method="post" class="stack-form">{{ csrf_field() }}<label>Email or phone number<input name="identity" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="button button-primary button-wide" type="submit">Sign in</button></form><p class="form-switch">New to the site? <a href="{{ url_for('join') }}">Create an account</a></p><p class="form-switch">Property owner or agent? <a href="{{ url_for('partner_login') }}">Partner sign in</a></p></div></section>{% endblock %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<title>{{ portal_title }} | Login</title><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}"><meta name="theme-color" content="{{ theme_color }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" media="(min-width: 821px)" href="{{url_for('static',filename='css/desktop.css')}}"><link rel="stylesheet" media="(max-width: 820px)" href="{{url_for('static',filename='css/mobile.css')}}"><style>{{theme_style|safe}}{{theme_preset_style|safe}}{{landing_style|safe}}.landing-deep-about{padding:clamp(24px,5vw,76px) 0}.about-story-extra{display:none}.about-story-extra.is-revealed{display:block}.about-story-actions{display:flex;justify-content:center;margin:22px 0}.about-story-more{border:1px solid rgba(0,0,0,.12);background:var(--panel);border-radius:999px;padding:12px 18px;font-weight:900;cursor:pointer}.image-lightbox{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.84);display:grid;place-items:center;padding:22px}.image-lightbox[hidden]{display:none}.image-lightbox img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:14px}.image-lightbox-close{position:fixed;top:18px;right:18px;border:0;background:#fff;color:#111;border-radius:999px;width:46px;height:46px;font-size:30px;line-height:1;cursor:pointer}.landing-deep-about-list{display:grid;gap:28px}.landing-deep-about-item{padding:clamp(22px,4vw,46px);border-radius:28px;background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.08);box-shadow:0 20px 60px rgba(0,0,0,.06)}.deep-about-copy{min-width:0}.deep-about-body{font-size:clamp(17px,1.2vw,21px);line-height:1.85;color:var(--primary-text)}.copy-inner{white-space:pre-line;overflow-wrap:anywhere}.collapsible-copy.is-long{max-height:330px;overflow:hidden;position:relative}.collapsible-copy.is-long:after{content:'';position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.97))}.about-more-btn,.about-media-more{margin-top:12px;border:1px solid rgba(0,0,0,.12);background:var(--panel);border-radius:999px;padding:10px 16px;font-weight:850;cursor:pointer}.deep-about-media-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:24px}.deep-about-media-item{margin:0;border-radius:20px;overflow:hidden;background:rgba(0,0,0,.03);border:1px solid rgba(0,0,0,.08)}.deep-about-media-item img,.deep-about-media-item video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;max-height:420px}.deep-about-media-item img{image-rendering:auto}@media(min-width:821px){.deep-about-media-item{max-width:760px}.deep-about-media-gallery{grid-template-columns:repeat(auto-fit,minmax(260px,380px));justify-content:center}.deep-about-media-item img,.deep-about-media-item video{height:300px;aspect-ratio:auto}}.deep-about-media-item figcaption{padding:10px 12px;font-size:14px;color:#666}.media-collapsible .extra-media{display:none}.media-collapsible.open .extra-media{display:block}.about-media-more{grid-column:1/-1;justify-self:start}.@media(max-width:720px){.deep-about-media-gallery{grid-template-columns:1fr}.landing-deep-about-item{border-radius:22px}.deep-about-body{font-size:18px;line-height:1.8}}
+</style><style>.landing-body{min-height:100vh}.landing-important-dates{margin:18px 0}.date-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.date-card{padding:15px;border:1px solid rgba(127,127,127,.18);border-radius:15px;background:var(--landing-panel,#fff);color:var(--landing-text,#152033)}.date-card strong,.date-card span{display:block}.date-day{font-weight:800;color:var(--primary-blue);margin-bottom:5px}.landing-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.landing-gallery figure{margin:0;overflow:hidden;border-radius:16px;background:var(--landing-panel,#fff)}.landing-gallery img{width:100%;height:190px;display:block;object-fit:cover}.landing-gallery figcaption{padding:8px 10px;font-size:12px;font-weight:700}.landing-card{background:var(--landing-panel,#fff);color:var(--landing-text,#152033)}@media(max-width:800px){.landing-gallery{grid-template-columns:1fr}.landing-gallery img{height:210px}}.qr-login-grid{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(280px,1.1fr);gap:18px}.qr-camera-card{display:grid;gap:10px}.qr-camera-card video{width:100%;min-height:260px;max-height:360px;object-fit:cover;border-radius:16px;background:#05080b;border:1px solid rgba(127,127,127,.2)}@media(max-width:760px){.qr-login-grid{grid-template-columns:1fr}}
+</style><style>.visitor-map{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;margin:16px 0}.visitor-copy,.visitor-map iframe{border-radius:18px}.visitor-copy{padding:20px;border:1px solid color-mix(in srgb,var(--primary-blue) 18%,transparent);background:color-mix(in srgb,var(--landing-panel) 82%,transparent)}.visitor-map iframe{width:100%;min-height:260px;border:0}.portal-entry-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.portal-entry-card{display:grid;gap:9px;padding:22px;border-radius:20px;border:1px solid color-mix(in srgb,var(--primary-blue) 20%,transparent);background:var(--landing-panel);text-decoration:none;color:inherit}.portal-entry-card strong{font-size:24px}.portal-family{min-height:150px}</style></head>
+<style>
+.welcome-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#071019;color:#fff;overflow:hidden;animation:wsFadeOut .58s cubic-bezier(.65,0,.35,1) forwards;animation-delay:calc(var(--ws-duration) - 580ms)}
+.welcome-splash[hidden]{display:none}
+.welcome-splash::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.025) 50%,transparent 100%);transform:translateX(-100%);animation:wsSweep 1.6s ease .1s forwards}
+.welcome-grid{position:absolute;inset:0;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(to bottom,transparent,black 18%,black 82%,transparent)}
+.welcome-rail{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ws-accent);transform:scaleY(0);transform-origin:top;animation:wsRail .9s cubic-bezier(.2,.8,.2,1) .05s forwards}
+.welcome-mark{position:relative;text-align:left;padding:28px 34px;min-width:min(86vw,900px);transform:translateY(12px);opacity:0;animation:wsUp .72s cubic-bezier(.22,.8,.2,1) .14s forwards}
+.welcome-logo{width:54px;height:54px;object-fit:contain;background:#fff;padding:6px;border-radius:8px;margin-bottom:22px;box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:0;animation:wsUp .55s ease .05s forwards}
+.welcome-rule{height:2px;width:min(330px,60vw);margin:17px 0 19px;background:linear-gradient(90deg,var(--ws-accent),rgba(255,255,255,.12));transform:scaleX(0);transform-origin:left;animation:wsLine .8s cubic-bezier(.22,.8,.2,1) .27s forwards}
+.welcome-kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.64);opacity:0;animation:wsUp .58s ease .22s forwards}
+.welcome-name{margin:0;max-width:850px;font-size:clamp(30px,5.3vw,70px);letter-spacing:-.045em;line-height:.98;font-weight:820;opacity:0;transform:translateY(14px);animation:wsUp .78s cubic-bezier(.22,.8,.2,1) .38s forwards}
+.welcome-sub{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.56);margin-top:17px;opacity:0;animation:wsUp .65s ease .72s forwards}
+.welcome-progress{width:min(360px,70vw);height:2px;background:rgba(255,255,255,.12);margin-top:28px;overflow:hidden}.welcome-progress span{display:block;width:32%;height:100%;background:var(--ws-accent);transform:translateX(-120%);animation:wsProgress var(--ws-duration) linear .1s forwards}
+.welcome-corner{position:absolute;right:30px;bottom:26px;display:flex;gap:12px;align-items:center;color:rgba(255,255,255,.35);font-size:11px;letter-spacing:.16em}.welcome-corner span{display:block;width:36px;height:1px;background:rgba(255,255,255,.25)}
+@keyframes wsUp{to{opacity:1;transform:none}}@keyframes wsLine{to{transform:scaleX(1)}}@keyframes wsRail{to{transform:scaleY(1)}}@keyframes wsSweep{to{transform:translateX(100%)}}@keyframes wsProgress{to{transform:translateX(310%)}}.welcome-style-zoom .welcome-mark{animation:wsZoomIn 1s cubic-bezier(.2,.8,.2,1) .12s both}.welcome-style-wave .welcome-mark{animation:wsWaveIn 1.15s cubic-bezier(.16,1,.3,1) .12s both}.welcome-style-particles::after,.welcome-style-particles::before{content:"✦  ·  •  ✧  ·  ✦";position:absolute;color:rgba(255,255,255,.45);font-size:18px;letter-spacing:1.1em;animation:wsFloat 3.5s ease-in-out infinite}.welcome-style-particles::before{top:18%;left:10%}.welcome-style-particles::after{right:8%;bottom:20%;animation-delay:-1.6s}.welcome-style-split .welcome-grid{background-size:100% 100%;background-image:linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(0deg,rgba(255,255,255,.02) 1px,transparent 1px)}.welcome-style-split .welcome-mark{animation:wsSplitIn 1.1s cubic-bezier(.16,1,.3,1) .1s both}@keyframes wsZoomIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}@keyframes wsWaveIn{from{opacity:0;transform:translateY(28px) skewY(2deg)}to{opacity:1;transform:translateY(0) skewY(0)}}@keyframes wsFloat{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-14px);opacity:.8}}@keyframes wsSplitIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes wsFadeOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(max-width:650px){.welcome-mark{padding:22px}.welcome-logo{width:46px;height:46px;margin-bottom:18px}.welcome-corner{right:18px;bottom:18px}.welcome-grid{background-size:38px 38px}}
+@media (prefers-reduced-motion:reduce){.welcome-splash{animation:none;opacity:0;visibility:hidden}.welcome-splash>*{animation:none}.welcome-mark{opacity:1;transform:none}.welcome-name,.welcome-kicker,.welcome-sub,.welcome-logo{opacity:1;transform:none}.welcome-rule{transform:none}.welcome-rail{transform:scaleY(1)}}
+</style>
+<body class="auth-body landing-body landing-font-scope" style="--primary-blue:var(--landing-accent);--deep-accent-blue:var(--landing-accent);{% if school_settings.landing_background_path %}background-image:linear-gradient(180deg,color-mix(in srgb,var(--landing-bg) 84%,transparent),color-mix(in srgb,var(--landing-bg) 94%,transparent)),url('/{{ school_settings.landing_background_path }}');background-size:cover;background-position:center;background-attachment:fixed;{% endif %}background-color:var(--landing-bg);color:var(--landing-text)">
+{% if welcome_animation %}<div class="welcome-splash welcome-style-{{ school_settings.welcome_animation_style|default('clean', true) }}" id="welcomeSplash" style="--ws-accent:#9d2b2f;--ws-duration:{{ welcome_animation_duration_ms }}ms"><div class="welcome-grid" aria-hidden="true"></div><div class="welcome-rail" aria-hidden="true"></div><div class="welcome-mark">{% if school_settings.logo_path %}<img class="welcome-logo" src="/{{ school_settings.logo_path }}" alt="">{% endif %}<div class="welcome-kicker">Institutional technology</div><div class="welcome-rule"></div><h1 class="welcome-name">{{ welcome_animation_name }}</h1><div class="welcome-sub">Technology · Innovation · Impact</div><div class="welcome-progress" aria-hidden="true"><span></span></div></div><div class="welcome-corner" aria-hidden="true"><span></span><b>01</b></div></div>{% endif %}
+<main class="auth-shell landing-shell"><section class="auth-card glass portal-selector landing-card">
+<header class="landing-topbar" id="landingTop">
+  <div class="landing-toprow">
+    <a class="landing-brand" href="#home" aria-label="{{ portal_title }} home">
+      {% if school_settings.logo_path %}<img class="landing-logo" src="/{{ school_settings.logo_path }}" alt="{{ portal_title }} logo">{% else %}<span class="brand-dot" aria-hidden="true"></span>{% endif %}
+    </a>
+    <button type="button" class="landing-menu-toggle" id="landingMenuToggle" aria-expanded="false" aria-controls="landingNav">Menu <span aria-hidden="true">☰</span></button>
+  </div>
+  <nav class="landing-nav" id="landingNav" aria-label="Public portal navigation">
+    <a class="landing-home-link" href="#home">Home</a>
+    <div class="landing-nav-menu">
+      <button type="button" class="landing-nav-trigger" aria-expanded="false">About <span aria-hidden="true">⌄</span></button>
+      <div class="landing-dropdown landing-dropdown-wide">
+        <div class="landing-drop-title">Institution</div>
+        <a href="#about">Welcome</a>
+        {% if school_settings.institution_history %}<a href="#history">Founders &amp; history</a>{% endif %}
+        {% if school_settings.institution_owners %}<a href="#owners">Founders &amp; management</a>{% endif %}
+        {% if school_settings.institution_religion %}<a href="#values">Religion &amp; values</a>{% endif %}
+        {% if school_settings.institution_performance %}<a href="#performance">Curriculum &amp; performance</a>{% endif %}
+        {% if school_settings.institution_help %}<a href="#guidelines">Dress code &amp; community guidelines</a>{% endif %}
+        {% if school_settings.institution_contact %}<a href="#contact">Vision &amp; contact</a>{% endif %}
+        {% if school_settings.developer_name %}<a href="#developer">Developer information</a>{% endif %}
+      </div>
+    </div>
+    <a href="#dates">Calendar</a>
+    <a href="#visitor-qr">QR</a>
+    <div class="landing-nav-menu">
+      <button type="button" class="landing-nav-trigger" aria-expanded="false">Portals <span aria-hidden="true">⌄</span></button>
+      <div class="landing-dropdown landing-dropdown-portal">
+        <div class="landing-drop-title">School services</div>
+        <a href="/login?role=E-Learning&amp;next=%2Fonline-classes">E-Learning / Online Classes</a>
+        <a href="/communication">School Communication</a>
+        <a href="/login?role=Library&amp;next=%2Flibrary">Library Resources</a>
+        {% if school_settings.public_map_query %}<a href="#visit">Visitor location</a>{% endif %}
+      </div>
+    </div>
+    {% if school_settings.public_map_query %}<a href="#visit">Visit</a>{% endif %}
+    <a href="#contact">Contacts</a>
+    <div class="landing-nav-menu landing-portal-login-menu">
+      <button type="button" class="landing-nav-trigger landing-nav-login" aria-expanded="false">Portal Login <span aria-hidden="true">⌄</span></button>
+      <div class="landing-dropdown landing-dropdown-portal-login">
+        <div class="landing-drop-title">Choose your portal</div>
+        <a href="/login?role=Teacher&amp;next=%2Fteacher%2Fdashboard">Teacher Portal</a>
+        <a href="/login?role=Admin&amp;next=%2Fadmin%2Fdashboard">Admin Portal</a>
+        <a href="/login?role=ICT&amp;next=%2Fict%2Fdashboard">ICT Portal</a>
+        {% if parent_portal_enabled %}<a href="/login?role=Parent&amp;next=%2Fparent-dashboard">Parent / Guardian Portal</a>{% endif %}
+        <a href="/login?role=Student&amp;next=%2Fstudent%2Fdashboard">Student Portal</a>
+        <a href="/login?role=E-Learning&amp;next=%2Fonline-classes">E-Learning Portal</a>
+        <a href="/login?role=Library&amp;next=%2Flibrary">Library Portal</a>
+        <a href="/login?role=Librarian&amp;next=%2Flibrarian-dashboard">Librarian Portal</a>
+        <a href="/login?role=Staff&amp;next=%2Fsupport-dashboard">Support Staff Portal</a><a href="/login?role=Driver&amp;next=%2Fdriver-dashboard">Driver Portal</a>
+      </div>
+    </div>
+  </nav>
+  <div class="landing-mobile-nav" aria-label="Mobile school navigation">
+    <div class="landing-mobile-topbar">
+      <a class="landing-mobile-brand" href="#home" aria-label="School Portal home"><span class="landing-mobile-brand-mark">▦</span><span>{{ portal_title }}</span></a>
+      <div class="landing-mobile-tools" aria-label="Page tools">
+        <button type="button" data-mobile-text="decrease" aria-label="Decrease text size">A−</button>
+        <button type="button" data-mobile-text="increase" aria-label="Increase text size">A+</button>
+        <button type="button" data-mobile-share aria-label="Share portal">↗</button>
+      </div>
+    </div>
+    <nav class="landing-mobile-links" aria-label="Primary mobile navigation">
+      <a class="is-active" href="#home">Home</a>
+      <button type="button" class="mobile-link-button" data-mobile-panel="about" aria-expanded="false">About <span>⌄</span></button>
+      <a href="#dates">Calendar</a>
+      <button type="button" class="mobile-link-button" data-mobile-panel="portals" aria-expanded="false">Portals <span>⌄</span></button>
+      <a href="#contact">Contacts</a>
+    </nav>
+    <div class="landing-mobile-panel-wrap">
+      <div class="landing-mobile-panel" data-mobile-panel-target="about">
+        {% if school_settings.institution_history %}<a href="#history">History</a>{% endif %}
+        {% if school_settings.institution_owners %}<a href="#owners">Founder</a>{% endif %}
+        {% if school_settings.institution_performance %}<a href="#performance">Curriculum</a>{% endif %}
+        {% if school_settings.institution_help %}<a href="#guidelines">Dress code</a>{% endif %}
+        {% if school_settings.developer_name %}<a href="#developer">Developer</a>{% endif %}
+      </div>
+      <div class="landing-mobile-panel" data-mobile-panel-target="portals">
+        <a href="/login?role=Teacher&amp;next=%2Fteacher%2Fdashboard">Teacher</a>
+        <a href="/login?role=Admin&amp;next=%2Fadmin%2Fdashboard">Admin</a>
+        <a href="/login?role=ICT&amp;next=%2Fict%2Fdashboard">ICT</a>
+        {% if parent_portal_enabled %}<a href="/login?role=Parent&amp;next=%2Fparent-dashboard">Parent / Guardian</a>{% endif %}
+        <a href="/login?role=Student&amp;next=%2Fstudent%2Fdashboard">Student</a>
+        <a href="/login?role=E-Learning&amp;next=%2Fonline-classes">E-Learning</a>
+        <a href="/login?role=Library&amp;next=%2Flibrary">Library</a>
+        <a href="/login?role=Librarian&amp;next=%2Flibrarian-dashboard">Librarian</a>
+        <a href="/login?role=Staff&amp;next=%2Fsupport-dashboard">Support Staff</a><a href="/login?role=Driver&amp;next=%2Fdriver-dashboard">Driver</a>
+      </div>
+    </div>
+  </div>
+
+</header>
+
+{% if not login_role %}
+{% set pre = (school_settings.prelogin_sections or '').split(',') %}
+<section class="landing-public-content" id="home">
+  <section class="landing-showcase" id="about">
+    <div class="landing-showcase-copy">
+      <div class="eyebrow">Welcome</div>
+      <h1>{{ school_settings.landing_hero_title or ('Welcome to ' ~ portal_title) }}</h1>
+      <p class="landing-lead">{{ school_settings.landing_hero_text or 'Learning, character, community and opportunity — in one school community.' }}</p>
+      <div class="landing-actions">
+        
+        {% if school_settings.institution_history %}<a class="landing-action-secondary" href="#history">Explore our history</a>{% endif %}
+      </div>
+      <div class="landing-trust-line"><span></span><b>Learning · Communication · Results · School services</b></div>
+    </div>
+    <div class="landing-showcase-media">
+      {% if (school_settings.institution_image_path or school_settings.institution_image_2_path or school_settings.institution_image_3_path or about_first_image) %}
+      <div class="landing-gallery landing-gallery-featured" aria-label="Institution photographs">
+        {% for path,pos in [(school_settings.institution_image_path,school_settings.institution_image_1_position),(school_settings.institution_image_2_path,school_settings.institution_image_2_position),(school_settings.institution_image_3_path,school_settings.institution_image_3_position)] %}
+          {% if path %}<figure><img src="/{{ path }}" alt="{{ portal_title }}" style="object-position:{{pos or '50% 50%'}}"></figure>{% endif %}
+        {% endfor %}
+        {% if not school_settings.institution_image_path and not school_settings.institution_image_2_path and not school_settings.institution_image_3_path and about_first_image %}<figure><img src="/{{ about_first_image }}" alt="{{ portal_title }}"></figure>{% endif %}
+      </div>
+      {% else %}
+      <div class="landing-placeholder-media"><span>{{ portal_title }}</span><small>Add real campus, learners, classroom, activity and community photographs from Admin → Public About.</small></div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if pre %}
+  <section class="landing-about-strip" aria-label="Institution highlights">
+    {% if 'institution' in pre %}<article><span class="eyebrow">About the institution</span><p>{{ school_settings.institution_history or 'School information will appear here.' }}</p>{% if school_settings.institution_religion %}<p><strong>Values:</strong> {{ school_settings.institution_religion }}</p>{% endif %}</article>{% endif %}
+    {% if 'developer' in pre %}<article id="developer"><span class="eyebrow">About the developer</span><p><strong>{{ school_settings.developer_name }}</strong></p><p>{{ school_settings.developer_about or 'Developer information.' }}</p></article>{% endif %}
+    {% if 'company' in pre %}<article><span class="eyebrow">About the company</span><p><strong>{{ school_settings.company_name }}</strong></p><p>{{ school_settings.company_about or 'Company information.' }}</p></article>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if not about_sections %}
+  <section class="landing-deep-about" id="about-story" aria-label="Institutional story">
+    <div class="landing-section-heading"><div><div class="eyebrow">About the institution</div><h2>The story behind {{ portal_title }}</h2><p>These starter stories are editable by the school before deployment.</p></div></div>
+    <div class="landing-deep-about-list">
+      <article class="landing-deep-about-item"><div class="deep-about-copy"><span class="eyebrow">01 · Beginning</span><h2>A school built around people</h2><div class="deep-about-body"><div class="copy-inner">{{ portal_title }} is presented as a learning community where academic growth, character, creativity and belonging develop together. The school’s daily work is centred on knowing learners well, supporting teachers and keeping families connected to progress.</div></div></div></article>
+      <article class="landing-deep-about-item"><div class="deep-about-copy"><span class="eyebrow">02 · Our learning life</span><h2>Classrooms, activities and opportunity</h2><div class="deep-about-body"><div class="copy-inner">From classroom teaching and assessment to clubs, leadership, reading, digital learning and community activities, the institution aims to give learners more than a timetable. Each experience is intended to help learners become confident, responsible and curious.</div></div></div></article>
+      <article class="landing-deep-about-item"><div class="deep-about-copy"><span class="eyebrow">03 · Community</span><h2>School, family and communication</h2><div class="deep-about-body"><div class="copy-inner">The school portal is designed to keep the important conversations visible: notices, learner progress, fees, calendars, learning resources and direct communication. The published information can be replaced with the institution’s actual history, milestones, leadership story and community achievements.</div></div></div></article>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if about_sections %}
+  <section class="landing-deep-about" id="about-story" aria-label="Institutional story">
+    <div class="landing-section-heading"><div><div class="eyebrow">About the institution</div><h2>Our story, in the institution's own words</h2><p>Explore the story section by section.</p></div></div>
+    <div class="landing-deep-about-list" id="aboutStoryList">
+      {% for section in about_sections %}
+      <article class="landing-deep-about-item layout-{{ section.layout }} about-story-section{% if loop.index > 4 %} about-story-extra{% endif %}" data-story-index="{{ loop.index }}">
+        <div class="deep-about-copy"><span class="eyebrow">{{ '%02d'|format(loop.index) }}</span>{% if section.title %}<h2>{{ section.title }}</h2>{% endif %}<div class="deep-about-body collapsible-copy{% if section.body|length > 900 %} is-long{% endif %}"><div class="copy-inner">{{ section.body|e }}</div></div>{% if section.body|length > 900 %}<button class="about-more-btn" type="button">View more</button>{% endif %}</div>
+        {% set media = section.media if section.media is defined else [] %}
+        {% if (not media) and section.image %}{% set media=[{'path':section.image,'kind':'image','caption':section.caption}] %}{% endif %}
+        {% if media %}<div class="deep-about-media-gallery{% if media|length > 3 %} media-collapsible{% endif %}">{% for m in media %}<figure class="deep-about-media-item{% if loop.index > 3 %} extra-media{% endif %}">{% if m.kind == 'video' %}<video controls preload="metadata" src="/{{ m.path }}"></video>{% else %}<img src="/{{ m.path }}" alt="{{ section.title or portal_title }}" loading="lazy" data-lightbox-src="/{{ m.path }}">{% endif %}{% if m.caption %}<figcaption>{{ m.caption }}</figcaption>{% endif %}</figure>{% endfor %}{% if media|length > 3 %}<button class="about-media-more" type="button">View more media</button>{% endif %}</div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% if about_sections|length > 4 %}<div class="about-story-actions"><button class="about-story-more" id="aboutStoryMore" type="button">View more sections</button></div>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if school_settings.landing_show_dates %}<section class="landing-important-dates" id="dates"><div class="landing-section-heading"><div><div class="eyebrow">School calendar</div><h2>Important dates</h2><p>Upcoming events published by the institution.</p></div></div><div class="date-strip">{% for d in important_dates %}<article class="date-card"><div class="date-day">{{ d.event_date }}</div><strong>{{ d.title }}</strong>{% if d.event_time %}<span>{{ d.event_time }}</span>{% endif %}{% if d.location %}<span>{{ d.location }}</span>{% endif %}</article>{% else %}<div class="landing-empty">No important dates have been published yet.</div>{% endfor %}</div></section>{% endif %}
+
+  {% if school_settings.public_map_query %}<section class="visitor-map" id="visit"><div class="visitor-copy"><div class="eyebrow">Visitors</div><h2>{{school_settings.public_location_title or 'Visit us today at this location'}}</h2><p>{{school_settings.public_address}}</p>{% if school_settings.public_location_notes %}<p>{{school_settings.public_location_notes}}</p>{% endif %}<a class="landing-action-secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={{school_settings.public_map_query|urlencode}}">Open location in Maps</a></div><iframe title="Visitor location" src="https://www.google.com/maps?q={{school_settings.public_map_query|urlencode}}&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></section>{% endif %}
+
+
+  {% if public_contacts %}<section class="landing-contacts" id="contact"><div class="landing-section-heading"><div><div class="eyebrow">Contacts</div><h2>Reach the institution</h2><p>Official contacts published by the administration.</p></div></div><div class="landing-contact-grid">{% for c in public_contacts %}<article class="landing-contact-card"><h3>{{c.name}}</h3>{% if c.role_title %}<p class="landing-contact-role">{{c.role_title}}</p>{% endif %}{% if c.phone %}<a href="tel:{{c.phone}}">{{c.phone}}</a>{% endif %}{% if c.email %}<a href="mailto:{{c.email}}">{{c.email}}</a>{% endif %}{% if c.link %}<a href="{{c.link}}" target="_blank" rel="noopener">Open contact link</a>{% endif %}</article>{% endfor %}</div></section>{% endif %}
+  {% if not public_contacts %}<section class="landing-contacts" id="contact"><div class="landing-section-heading"><div><div class="eyebrow">Contacts</div><h2>Example school contacts</h2><p>Starter contacts for presentation only — replace them in the public contact settings before deployment.</p></div></div><div class="landing-contact-grid"><article class="landing-contact-card"><h3>School Office</h3><p class="landing-contact-role">General enquiries</p><a href="tel:+254700000000">+254 700 000 000</a><a href="mailto:info@example-school.ac.ke">info@example-school.ac.ke</a></article><article class="landing-contact-card"><h3>Admissions Desk</h3><p class="landing-contact-role">Admissions &amp; visits</p><a href="tel:+254711000000">+254 711 000 000</a><a href="mailto:admissions@example-school.ac.ke">admissions@example-school.ac.ke</a></article><article class="landing-contact-card"><h3>Parent Support</h3><p class="landing-contact-role">Family communication</p><a href="tel:+254722000000">+254 722 000 000</a><a href="mailto:parents@example-school.ac.ke">parents@example-school.ac.ke</a></article></div></section>{% endif %}
+
+  <section id="services" class="landing-services-note">
+    <div class="landing-section-heading"><div><div class="eyebrow">Welcome</div><h2>{{ school_settings.school_name }} — a place for learning, community and growth.</h2></div><p>Explore the institution's story, important dates, visitor information and secure portals from the navigation above.</p></div>
+  </section>
+
+  {% if school_settings.landing_announcement or school_settings.landing_contact %}<section class="landing-notices" id="notices">{% if school_settings.landing_announcement %}<article><span class="eyebrow">School notice</span><p>{{ school_settings.landing_announcement }}</p></article>{% endif %}{% if school_settings.landing_contact %}<article><span class="eyebrow">Enquiries</span><p>{{ school_settings.landing_contact }}</p></article>{% endif %}</section>{% endif %}
+
+  <section class="landing-visitor-qr" id="visitor-qr"><div><div class="eyebrow">Visitor QR</div><h2>Share the school portal</h2><p>Visitors can scan this code to open this public school homepage directly.</p><div class="landing-qr-actions"><a class="landing-action-secondary" href="/visitor-qr.png">Download QR</a><button class="landing-action-secondary" type="button" data-share-visitor-qr>Share QR</button></div></div><div class="landing-qr-card"><img src="{{ portal_qr_data_uri }}" alt="Visitor QR code"><small>{{portal_title}}</small></div></div></section>
+
+
+  {% if setup_required %}<div class="setup-link"><a class="btn btn-ghost btn-block" href="/register">First-time Administrator setup</a></div>{% endif %}
+</section>
+
+{% else %}
+{% if e_learning_login|default(false) %}
+<div class="eyebrow">Secure e-learning</div><h1>Enter the E-Learning Portal</h1><p class="muted" style="font-size:17px;line-height:1.7">Learners use their generated school email and admission number; staff use their normal school account username/email and password. Your account's role decides which learning dashboard opens.</p>{% if error %}<div class="flash danger">{{ error }}</div>{% endif %}{% if success %}<div class="flash success">{{ success }}</div>{% endif %}<section class="elearn-login-box"><form method="post" action="/login?role=E-Learning" class="stack-form"><input type="hidden" name="role" value="E-Learning"><input type="hidden" name="next" value="{{ next_url or '/online-classes' }}"><label><span>School email / username</span><input name="username" autocomplete="username" required placeholder="staff username or student@school.co.ke"></label><label><span>Password / first-access admission number</span><div class="password-wrap"><input id="eLearningPassword" type="password" name="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="eLearningPassword">Show</button></div></label><button class="btn btn-primary" type="submit">Enter E-Learning</button></form><p class="muted" style="margin:12px 0 0">Students can use their admission number for the first-access student credential; staff use the password issued for their school account. After sign-in, the system keeps the account's own role and permissions.</p></section><div class="login-links-row"><a class="forgot-password-link" href="/forgot-password">Forgot password?</a><a class="back-role-link" href="/">Back to school portal</a></div>
+{% else %}
+<div class="eyebrow">{% if login_context %}{{ login_context }} access{% else %}{{ login_role }} access{% endif %}</div><h1>Log in</h1>{% if success %}<div class="flash success">{{ success }}</div>{% endif %}{% if error %}<div class="flash danger">{{ error }}</div>{% endif %}<form method="post" action="/login?role={{ login_role }}{% if next_url %}&next={{ next_url|urlencode }}{% endif %}" class="stack-form"><input type="hidden" name="role" value="{{ login_role }}"><input type="hidden" name="next" value="{{ next_url }}"><label><span>{% if login_role == 'Student' %}School email / username{% elif login_context %}School email / username{% else %}Username{% endif %}</span><input name="username" autocomplete="username" required placeholder="{% if login_role == 'Student' or login_context %}School email or school username{% else %}Username{% endif %}"></label><label><span>Password</span><div class="password-wrap"><input id="loginPassword" type="password" name="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="loginPassword" aria-label="Show password">Show</button></div></label><button class="btn btn-primary" type="submit">Log in{% if login_context %} to {{ login_context }}{% elif login_role %} as {{ login_role }}{% endif %}</button></form>{% if login_role == 'Student' %}<p class="muted" style="margin-top:12px">Learners sign in with the school email generated from their admission number (for example, ADM001@school.ac.ke) and the admission number itself as the password (ADM001). The school email domain can be changed by the administrator.</p>{% endif %}<div class="login-links-row"><a class="forgot-password-link" href="/forgot-password">Forgot password?</a><a class="visitor-qr-button" href="#" data-open-visitor-qr>Visitor QR</a><a class="back-role-link" href="/">Choose another role</a></div>
+<div class="visitor-qr-modal" id="visitorQrModal" hidden role="dialog" aria-modal="true" aria-labelledby="visitorQrTitle"><div class="visitor-qr-backdrop" data-close-visitor-qr></div><div class="visitor-qr-dialog"><button type="button" class="visitor-qr-close" data-close-visitor-qr aria-label="Close">×</button><div class="eyebrow">Visitor access</div><h2 id="visitorQrTitle">Scan to open the public school portal</h2><img src="{{ portal_qr_data_uri }}" alt="Visitor QR code"><p>Visitors can scan this code to open the institution's public portal, location and published information.</p></div></div>
+{% endif %}
+{% endif %}
+</section></main><script>(function(){var splash=document.getElementById('welcomeSplash');if(!splash)return;var d={{welcome_animation_duration_ms|int}};window.setTimeout(function(){splash.hidden=true;},Math.max(900,d+100));})();</script><script>
+(function(){
+  const root=document.querySelector('.landing-mobile-nav');
+  if(!root)return;
+  const closePanels=function(){
+    root.querySelectorAll('.landing-mobile-panel').forEach(function(p){p.classList.remove('open');});
+    root.querySelectorAll('.mobile-link-button').forEach(function(b){b.setAttribute('aria-expanded','false');});
+  };
+  root.querySelectorAll('.mobile-link-button').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      const key=btn.dataset.mobilePanel;
+      const panel=root.querySelector('[data-mobile-panel-target="'+key+'"]');
+      if(!panel)return;
+      const open=panel.classList.contains('open');
+      closePanels();
+      if(!open){panel.classList.add('open');btn.setAttribute('aria-expanded','true');}
+    });
+  });
+  root.querySelectorAll('.landing-mobile-panel a').forEach(function(a){a.addEventListener('click',closePanels);});
+  const textButtons=root.querySelectorAll('[data-mobile-text]');
+  const applyText=function(action){
+    const current=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mobile-text-scale')||'1')||1;
+    let next=action==='increase'?Math.min(1.14,current+0.07):Math.max(.93,current-.07);
+    document.documentElement.style.setProperty('--mobile-text-scale',String(next));
+    document.body.style.setProperty('--mobile-text-scale',String(next));
+    document.body.style.fontSize=(100*next)+'%';
+  };
+  textButtons.forEach(function(btn){btn.addEventListener('click',function(){applyText(btn.dataset.mobileText);});});
+  const share=root.querySelector('[data-mobile-share]');
+  if(share){share.addEventListener('click',async function(){
+    try{
+      if(navigator.share){await navigator.share({title:document.title,text:'Open the school portal',url:window.location.href});}
+      else if(navigator.clipboard){await navigator.clipboard.writeText(window.location.href);share.textContent='✓';setTimeout(function(){share.textContent='↗';},1400);}
+    }catch(e){}
+  });}
+})();
+</script>
+<script>
+(function(){
+  const menu=document.getElementById('landingNav');
+  const toggle=document.getElementById('landingMenuToggle');
+  if(toggle && menu){
+    let suppressClickUntil=0;
+    const openLandingMenu=function(e){
+      if(e){e.preventDefault();e.stopPropagation();}
+      const isDesktop=window.matchMedia('(min-width:821px)').matches;
+      if(isDesktop){
+        const collapsed=menu.classList.toggle('menu-collapsed');
+        toggle.setAttribute('aria-expanded',String(!collapsed));
+        const icon=toggle.querySelector('span'); if(icon) icon.textContent=collapsed?'☰':'×';
+        return;
+      }
+      const open=menu.classList.toggle('open');
+      toggle.setAttribute('aria-expanded',String(open));
+      document.body.classList.toggle('landing-menu-open',open);
+    };
+    toggle.addEventListener('click',function(e){
+      if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();return;}
+      openLandingMenu(e);
+    });
+    toggle.addEventListener('pointerup',function(e){
+      if(e.pointerType==='touch'){suppressClickUntil=Date.now()+650;openLandingMenu(e);}
+    });
+  }
+  document.querySelectorAll('.landing-nav-trigger').forEach(function(trigger){
+    trigger.addEventListener('click',function(e){
+      e.preventDefault();
+      const parent=trigger.closest('.landing-nav-menu');
+      const open=parent.classList.toggle('open');
+      trigger.setAttribute('aria-expanded',String(open));
+      menu && menu.querySelectorAll('.landing-nav-menu').forEach(function(other){
+        if(other!==parent){other.classList.remove('open'); const t=other.querySelector('.landing-nav-trigger'); if(t)t.setAttribute('aria-expanded','false');}
+      });
+    });
+  });
+  document.addEventListener('click',function(e){
+    if(menu && (!e.target.closest('.landing-nav-menu') || e.target.closest('a')) && !e.target.closest('#landingMenuToggle')){menu.classList.remove('open'); document.body.classList.remove('landing-menu-open'); if(toggle)toggle.setAttribute('aria-expanded','false'); menu.querySelectorAll('.landing-nav-menu.open').forEach(function(m){m.classList.remove('open');}); menu.querySelectorAll('.landing-nav-trigger').forEach(function(t){t.setAttribute('aria-expanded','false');});}
+  });
+  menu && menu.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){menu.classList.remove('open');document.body.classList.remove('landing-menu-open');if(toggle)toggle.setAttribute('aria-expanded','false');});});
+  const modal=document.getElementById('visitorQrModal');
+  document.querySelectorAll('[data-open-visitor-qr]').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();if(modal){modal.hidden=false;document.body.classList.add('modal-open');}})});
+  document.querySelectorAll('[data-close-visitor-qr]').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();if(modal){modal.hidden=true;document.body.classList.remove('modal-open');}})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape' && modal && !modal.hidden){modal.hidden=true;document.body.classList.remove('modal-open');}});
+  document.querySelectorAll('.about-more-btn').forEach(function(btn){btn.addEventListener('click',function(){const box=btn.previousElementSibling;if(!box)return;const expanded=box.classList.toggle('expanded');if(expanded){box.classList.remove('is-long');btn.textContent='View less';}else{box.classList.add('is-long');btn.textContent='View more';}});});
+  document.querySelectorAll('.about-media-more').forEach(function(btn){btn.addEventListener('click',function(){const wrap=btn.parentElement;const open=wrap.classList.toggle('open');btn.textContent=open?'Show less media':'View more media';});});
+  (function(){
+    var story=document.getElementById('aboutStoryList'),more=document.getElementById('aboutStoryMore');
+    if(!story)return;
+    var cards=story.querySelectorAll('.about-story-section'),total=cards.length,shown=Math.min(4,total);
+    function reveal(){cards.forEach(function(c,i){c.classList.toggle('is-revealed',i<shown);});if(more)more.textContent=shown>=total?'Show less sections':'View more sections';}
+    cards.forEach(function(c,i){if(i<4)c.classList.add('is-revealed');});
+    if(more)more.addEventListener('click',function(){if(shown>=total){shown=4;document.getElementById('about-story').scrollIntoView({behavior:'smooth',block:'start'});}else{shown=Math.min(total,shown+3);}reveal();});
+    reveal();
+  })();
+  (function(){
+    var modal=document.createElement('div');modal.className='image-lightbox';modal.hidden=true;modal.innerHTML='<button type="button" class="image-lightbox-close" aria-label="Close image">×</button><img alt="Expanded institution image">';document.body.appendChild(modal);
+    var target=modal.querySelector('img');
+    document.querySelectorAll('[data-lightbox-src]').forEach(function(img){img.style.cursor='zoom-in';img.addEventListener('click',function(){target.src=img.dataset.lightboxSrc;modal.hidden=false;document.body.classList.add('modal-open');});});
+    modal.addEventListener('click',function(e){if(e.target===modal||e.target.classList.contains('image-lightbox-close')){modal.hidden=true;document.body.classList.remove('modal-open');target.removeAttribute('src');}});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden){modal.hidden=true;document.body.classList.remove('modal-open');target.removeAttribute('src');}});
+  })();
+
+})();
+</script>
+<script>document.addEventListener('invalid',function(e){try{if(window.__primeLogClientError){window.__primeLogClientError('VALIDATION', 'Browser validation blocked form submission: '+(e.target.name||e.target.type||'field'), '', 422);}}catch(_){}} , true);</script>
+<script>document.addEventListener('click',function(e){const b=e.target.closest('.password-toggle');if(!b)return;const i=document.getElementById(b.dataset.passwordTarget);if(!i)return;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';});</script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(function(err){console.warn("Offline mode unavailable",err);});}</script>{% include '_footer.html' %}
+<script>
+(function(){
+ const btn=document.querySelector('[data-share-visitor-qr]');
+ if(!btn)return;
+ btn.addEventListener('click',async function(){
+   const url=window.location.origin + '/visitor-qr.png';
+   try{if(navigator.share){await navigator.share({title:'Visitor QR',text:'Scan to open the school portal',url:url});}else{await navigator.clipboard.writeText(url);btn.textContent='QR link copied';setTimeout(()=>btn.textContent='Share QR',1800);}}catch(e){}
+ });
+})();
+</script>
+</body></html>

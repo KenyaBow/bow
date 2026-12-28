@@ -1,21 +1,6 @@
 services:
   - type: web
-    name: patamahali-marketplace
+    name: prime-institution-os
     runtime: python
-    plan: starter
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
-    healthCheckPath: /
-    disk:
-      name: patamahali-data
-      mountPath: /var/data
-      sizeGB: 1
-    envVars:
-      - key: DATA_DIR
-        value: /var/data
-      - key: PUBLIC_BASE_URL
-        value: https://trorinovationstech.co.ke
-      - key: ADMIN_USERNAME
-        sync: false
-      - key: ADMIN_PASSWORD
-        sync: false
+    startCommand: gunicorn app:app

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ school_settings.school_name }} | Teacher Portal</title>
+<link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/role_portals.css') }}">
+{{ theme_style|safe }}{{ theme_preset_style|safe }}
+</head>
+<body class="rp-body role-teacher">
+<div class="rp-shell">
+<div class="rp-overlay" data-rp-close></div>
+<aside class="rp-sidebar">
+  <div class="rp-brand"><div class="rp-brand-mark">T</div><div><div class="rp-brand-name">{{ school_settings.school_name }}</div><div class="rp-brand-sub">Teacher Portal</div></div></div>
+  <div class="rp-user-chip"><strong>{{ actor_name }}</strong><span>{{ workspace_type|default('Teaching') }}</span></div>
+  <nav class="rp-nav" aria-label="Teacher navigation">
+    <div class="rp-nav-section">Teaching desk</div>
+    <a href="#home"><i class="nav-dot"></i>Home</a>
+    <a href="#classes"><i class="nav-dot"></i>My classes</a>
+    <a href="#students"><i class="nav-dot"></i>Learners &amp; fee view</a>
+    <a href="/teacher/class-attendance"><i class="nav-dot"></i>Registers &amp; signing</a>
+    <a href="#markbook"><i class="nav-dot"></i>Markbook &amp; assessment</a>
+    <a href="/teacher/scheme-of-work"><i class="nav-dot"></i>Schemes of work</a>
+    <div class="rp-nav-section">Classroom</div>
+    <a href="/online-classes"><i class="nav-dot"></i>Lessons &amp; live classes</a>
+    <a href="/groups"><i class="nav-dot"></i>Groups &amp; discussions</a>
+    <a href="/library"><i class="nav-dot"></i>Resources &amp; library</a>
+    <a href="/communication"><i class="nav-dot"></i>Communication</a>
+    <div class="rp-nav-section">Personal</div>
+    <a href="/calendar"><i class="nav-dot"></i>Calendar</a>
+    <a href="/notifications"><i class="nav-dot"></i>Notifications</a>
+    <a href="/profile"><i class="nav-dot"></i>My profile</a>
+    <a href="/system-help"><i class="nav-dot"></i>Help centre</a>
+  </nav>
+  <div class="rp-side-bottom"><a href="/">School portal</a><a href="/logout">Sign out</a></div>
+</aside>
+<main class="rp-main">
+<header class="rp-topbar">
+  <div class="rp-topbar-left"><button class="rp-menu-btn" data-rp-menu type="button" aria-label="Open teacher navigation">☰</button><div><div class="rp-kicker">Teacher workspace</div><h1 class="rp-title">{{ school_settings.school_name }}</h1><div class="rp-subtitle">Welcome back, {{ actor_name }}. Everything you teach is gathered here.</div></div></div>
+  <div class="rp-top-actions"><a class="rp-btn small light desk-only" href="/notifications">Notifications</a><a class="rp-btn small desk-only" href="/logout">Sign out</a></div>
+</header>
+<div class="rp-page">
+<section id="home" class="rp-hero">
+  <div class="rp-hero-card"><div class="rp-eyebrow">Your teaching desk</div><h2>Teach, record, plan and communicate — without the clutter.</h2><p>The portal opens around the things a teacher actually needs during the school day. Registers, marks, schemes, classes, resources and communication stay one tap away.</p><div class="rp-hero-actions"><a class="rp-btn primary" href="/teacher/class-attendance">Open register</a><a class="rp-btn" href="/teacher/scheme-of-work">Plan a lesson</a><a class="rp-btn light" href="/communication">Message school</a></div></div>
+  <div class="rp-highlight"><div><div class="rp-eyebrow" style="color:#9eabc0">Teaching load</div><div class="big">{{ classes|length }}</div><p>assigned classes · {{ students|length }} allocated learners</p></div><a class="mini-link" href="#classes">Review my classes →</a></div>
+</section>
+<section class="rp-grid">
+  <article id="classes" class="rp-card wide"><div class="rp-eyebrow">Teaching load</div><h2>My classes</h2><div class="rp-service-grid">
+  {% for a in assignments %}<a class="rp-service" href="/teacher/roster?class_name={{a.class_name|urlencode}}&subject={{a.subject|urlencode}}"><div class="rp-service-icon tone-a">▦</div><div><strong>{{ a.class_name }} · {{ a.subject }}</strong><span>Open roster · assessment · scheme</span></div></a>{% else %}<div class="rp-empty">No teaching assignments have been issued yet.</div>{% endfor %}
+</div></article>
+<article class="rp-card"><div class="rp-eyebrow">Today &amp; next</div><h2>Upcoming lessons</h2><div class="rp-list">{% for c in upcoming[:5] %}<div class="rp-row"><div class="rp-row-main"><strong>{{ c.subject or 'Lesson' }}</strong><span>{{ c.class_name }} · {{ c.starts_at }}</span></div><a class="rp-btn small" href="/online-class/{{c.id}}">Open</a></div>{% else %}<div class="rp-empty">No live or scheduled lessons yet.</div>{% endfor %}</div></article>
+<article id="students" class="rp-card full"><div class="rp-eyebrow">Learner view</div><h2>My learners <span style="font-weight:600;color:#8a95a8">· fees visible for awareness</span></h2><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Learner</th><th>Class</th><th>Subjects</th><th>Fee status</th><th>Action</th></tr></thead><tbody>{% for s in students %}<tr><td><strong>{{ s.full_name }}</strong><br><span style="color:#8390a5">{{ s.admission_no }}</span></td><td>{{ s.grade }}</td><td>{{ s.subject_count or 0 }}</td><td><span class="rp-status {% if s.payment_bucket=='Paid' %}status-paid{% elif s.payment_bucket=='Partial' %}status-partial{% else %}status-unpaid{% endif %}">{{ 'Paid' if s.payment_bucket=='Paid' else ('Partial' if s.payment_bucket=='Partial' else 'Unpaid') }}</span></td><td><a class="rp-btn small" href="/students/{{s.id}}">Open learner</a></td></tr>{% else %}<tr><td colspan="5"><div class="rp-empty">No learners have been allocated to this teacher.</div></td></tr>{% endfor %}</tbody></table></div></article>
+<article id="markbook" class="rp-card wide"><div class="rp-eyebrow">Assessment</div><h2>Markbook</h2><p>Use the full markbook flow for entering marks and reviewing performance. Your latest entries appear here as a quick check.</p><a class="rp-btn primary" href="/teacher/markbook/summary">Open full markbook</a><div class="rp-list" style="margin-top:14px">{% for m in latest_marks[:5] %}<div class="rp-row"><div class="rp-row-main"><strong>{{m.full_name}} · {{m.subject}}</strong><span>{{m.assessment_type or 'Assessment'}} · {{m.mark}} / {{m.max_mark}}</span></div></div>{% else %}<div class="rp-empty">No recent marks recorded.</div>{% endfor %}</div></article>
+<article class="rp-card"><div class="rp-eyebrow">Planning</div><h2>Schemes of work</h2><div class="rp-list">{% for s in schemes[:5] %}<div class="rp-row"><div class="rp-row-main"><strong>{{s.class_name}} · {{s.subject}}</strong><span>Week {{s.week_no}} · {{s.topic}}</span></div></div>{% else %}<div class="rp-empty">No schemes saved yet.</div>{% endfor %}</div><a class="rp-btn small" style="margin-top:12px" href="/teacher/scheme-of-work">Open planner</a></article>
+<article id="tools" class="rp-card full"><div class="rp-eyebrow">Everything else</div><h2>Teacher services</h2><div class="rp-service-grid">
+  <a class="rp-service" href="/teacher/class-attendance"><div class="rp-service-icon tone-b">✓</div><div><strong>Attendance &amp; signing</strong><span>Class register, sign in/out and attendance records</span></div></a>
+  <a class="rp-service" href="/online-classes"><div class="rp-service-icon tone-c">▶</div><div><strong>Live teaching</strong><span>Schedule and join online classes</span></div></a>
+  <a class="rp-service" href="/communication"><div class="rp-service-icon tone-d">✉</div><div><strong>Communication</strong><span>Talk to staff and approved school contacts</span></div></a>
+  <a class="rp-service" href="/groups"><div class="rp-service-icon tone-e">◎</div><div><strong>Groups</strong><span>Discussions and class communities</span></div></a>
+  <a class="rp-service" href="/library"><div class="rp-service-icon tone-f">▤</div><div><strong>Library &amp; resources</strong><span>Teaching materials and shared resources</span></div></a>
+  <a class="rp-service" href="/calendar"><div class="rp-service-icon tone-g">◷</div><div><strong>Calendar</strong><span>Events, deadlines and school dates</span></div></a>
+  <a class="rp-service" href="/notifications"><div class="rp-service-icon tone-h">!</div><div><strong>Notifications</strong><span>Important school updates and alerts</span></div></a>
+  <a class="rp-service" href="/staff/timetable"><div class="rp-service-icon tone-i">≡</div><div><strong>Staff timetable</strong><span>Check your wider working schedule</span></div></a>
+</div></article>
+</section>
+</div></main></div>
+<script src="{{url_for('static',filename='js/role_portals.js')}}"></script>
+</body></html>

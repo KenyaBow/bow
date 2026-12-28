@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <meta name="description" content="Explore the {{ plan_label }} Prime Schools Portal {{ role_label }} preview.">
+  <title>{{ plan_label }} {{ role_label }} Workspace | Prime Schools Portal</title>
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prime-preview.css') }}">
+</head>
+<body class="prime-demo-page">
+  <header class="prime-demo-topbar">
+    <a class="prime-brand" href="/prime"><span class="prime-brand-mark">P</span><span><strong>PRIME</strong><small>SCHOOLS PORTAL</small></span></a>
+    <div class="prime-demo-top-actions"><span class="prime-readonly-chip"><i></i> PUBLIC DEMO · READ ONLY</span><a href="/login" class="prime-top-login">School staff sign in ↗</a></div>
+  </header>
+
+  <div class="prime-demo-shell">
+    <aside class="prime-demo-sidebar">
+      <div class="prime-plan-switcher">
+        <span class="prime-small-label">CURRENT EXPERIENCE</span>
+        <strong>{{ plan_label }} <span class="prime-tier-dot tier-{{ plan }}"></span></strong>
+        <a href="/prime">Change plan <span>↗</span></a>
+      </div>
+      <div class="prime-sidebar-label">WORKSPACE ROLE</div>
+      <nav class="prime-role-nav" aria-label="Switch role preview">
+        {% for item in role_options %}<a class="{% if item.id == role %}is-current{% endif %}" href="{{ url_for('prime_demo', tier=plan, role=item.id) }}"><span class="prime-nav-icon">{{ item.icon }}</span>{{ item.short }}{% if item.id == role %}<i class="prime-nav-current-dot"></i>{% endif %}</a>{% endfor %}
+      </nav>
+      <div class="prime-sidebar-divider"></div>
+      <div class="prime-sidebar-label">{{ role_label.upper() }} MENU</div>
+      <nav class="prime-section-nav" aria-label="Workspace sections">
+        {% for item in sections %}
+          <a class="{% if item.id == active_section.id %}is-current{% endif %}" href="{{ url_for('prime_demo', tier=plan, role=role, section=item.id) }}"><span class="prime-nav-icon">{{ item.icon }}</span>{{ item.title }}</a>
+        {% endfor %}
+      </nav>
+      <div class="prime-sidebar-bottom"><span class="prime-demo-avatar">{{ role_label[:1] }}</span><span><b>{{ role_label }} Preview</b><small>Sample workspace</small></span></div>
+    </aside>
+
+    <main class="prime-demo-main">
+      <div class="prime-demo-notice"><span>ⓘ</span><div><b>You are viewing a public demonstration.</b><small>All names, figures and activity shown here are fictional sample data. Changes are disabled.</small></div><span class="prime-demo-tag">NO LOGIN REQUIRED</span></div>
+
+      <section class="prime-demo-heading">
+        <div><div class="prime-breadcrumb"><a href="/prime">Prime</a><span>/</span><span>{{ plan_label }}</span><span>/</span><span>{{ role_label }}</span></div>
+          <div class="prime-eyebrow">{{ plan_label.upper() }} PORTAL · {{ role_label.upper() }} VIEW</div>
+          {% if is_dashboard %}<h1>Welcome to your {{ role_label }} workspace</h1><p>Everything is arranged around the tasks and information this role needs.</p>
+          {% else %}<h1>{{ active_section.title }}</h1><p>{{ active_section.description }}</p>{% endif %}
+        </div>
+        <div class="prime-heading-plan"><span class="prime-plan-tag">SUBSCRIPTION PREVIEW</span><strong>{{ plan_label }}</strong><small>{{ 'Core school operations' if plan == 'basic' else 'Expanded school operations' if plan == 'vip' else 'Complete Prime experience' }}</small></div>
+      </section>
+
+      {% if is_dashboard %}
+        <section class="prime-metric-grid" aria-label="Workspace summary">
+          {% for label, value, note in metrics %}<article class="prime-metric-card"><span>{{ label }}</span><strong>{{ value }}</strong><small>{{ note }}</small></article>{% endfor %}
+        </section>
+        <section class="prime-content-panel">
+          <div class="prime-panel-heading"><div><div class="prime-eyebrow">YOUR TOOLS</div><h2>Workspace sections</h2><p>Only the modules included in this plan and role are shown.</p></div><span class="prime-panel-count">{{ sections|length }} available</span></div>
+          <div class="prime-feature-grid">
+            {% for item in sections if item.id != 'dashboard' %}
+              <a class="prime-feature-card" href="{{ url_for('prime_demo', tier=plan, role=role, section=item.id) }}"><span class="prime-feature-icon">{{ item.icon }}</span><span class="prime-feature-group">{{ item.group }}</span><strong>{{ item.title }}</strong><small>{{ item.description }}</small><span class="prime-feature-open">Open section →</span></a>
+            {% endfor %}
+          </div>
+        </section>
+        <section class="prime-content-panel prime-activity-panel">
+          <div class="prime-panel-heading"><div><div class="prime-eyebrow">SAMPLE ACTIVITY</div><h2>Recent workspace updates</h2></div><span class="prime-panel-count">Demo feed</span></div>
+          <div class="prime-activity-list"><div><i class="activity-dot dot-blue"></i><span><b>Daily school snapshot prepared</b><small>Sample system activity · Today, 08:15</small></span><em>Overview</em></div><div><i class="activity-dot dot-green"></i><span><b>Class learning records updated</b><small>Sample academic activity · Yesterday</small></span><em>Academics</em></div><div><i class="activity-dot dot-gold"></i><span><b>New school notice published</b><small>Sample communication · This week</small></span><em>Notice</em></div></div>
+        </section>
+      {% else %}
+        <section class="prime-content-panel prime-data-panel">
+          <div class="prime-panel-heading"><div><div class="prime-eyebrow">{{ active_section.group.upper() }} · DEMONSTRATION</div><h2>{{ section_data.heading if section_data else active_section.title }}</h2><p>{{ active_section.description }}</p></div><span class="prime-panel-count">Sample records</span></div>
+          {% if section_data %}
+            <div class="prime-demo-table-wrap"><table class="prime-demo-table"><thead><tr>{% for col in section_data.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in section_data.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+          {% else %}
+            <div class="prime-generic-module"><div class="prime-generic-icon">{{ active_section.icon }}</div><h3>{{ active_section.title }} workspace</h3><p>{{ active_section.description }} This public preview illustrates the layout and navigation only. Live records and actions are available to authorised school users in their own portal.</p></div>
+          {% endif %}
+          <div class="prime-readonly-footer"><span>◉</span> Preview mode — these sample records cannot be edited, downloaded or submitted.</div>
+        </section>
+      {% endif %}
+
+      <section class="prime-demo-bottom-row">
+        <div><span class="prime-bottom-icon">✓</span><span><b>Want this portal for your school?</b><small>School-specific setup, domain and plan access can be arranged through KenyanSchools.</small></span></div>
+        <a href="/prime">Explore other plans <span>→</span></a>
+      </section>
+      <footer class="prime-demo-footer"><span>Prime Schools Portal</span><span>Public plan preview · Synthetic data only</span><a href="/login">Live school login ↗</a></footer>
+    </main>
+  </div>
+</body>
+</html>
