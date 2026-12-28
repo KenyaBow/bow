@@ -15,10 +15,19 @@
     document.getElementById('pt-total').textContent=fmt(total);
     const selected=addons.filter(x=>x.checked).map(x=>x.parentElement.querySelector('span').textContent.trim());
     const link=document.getElementById('pt-quote-link');
-    const body=['Hello Toror Technology,','',`I would like to discuss a ${plan.toUpperCase()} school portal.`,`Development estimate: ${fmt(build)}`,`Annual hosting/maintenance guide: ${fmt(annual)}`,`First-year estimate: ${fmt(total)}`,`50% initial deposit guide: ${fmt(dep)}`,`Selected additions: ${selected.length?selected.join(', '):'None selected'}`,'','Please confirm the final scope, current rates and delivery terms.'].join('\n');
-    link.href='mailto:tororinnovations@gmail.com?subject='+encodeURIComponent('School portal estimate — '+plan.toUpperCase())+'&body='+encodeURIComponent(body);
+    const formPackage=document.getElementById('pt-form-package');
+    const formConfiguration=document.getElementById('pt-form-configuration');
+    const formService=document.getElementById('pt-form-service');
+    if(formPackage)formPackage.value=plan.toUpperCase();
+    if(formConfiguration)formConfiguration.value=`Development guide ${fmt(build)}; annual hosting guide ${fmt(annual)}; first-year estimate ${fmt(total)}; selected options: ${selected.length?selected.join(', '):'None'}`;
+    if(formService)formService.value='School website and management portal';
+    if(link)link.href='#contact';
   }
   planInputs.forEach(x=>x.addEventListener('change',update));addons.forEach(x=>x.addEventListener('change',update));update();
+  const quoteLink=document.getElementById('pt-quote-link');
+  if(quoteLink)quoteLink.addEventListener('click',()=>{const form=document.getElementById('project-enquiry-form');if(form){setTimeout(()=>{const first=form.querySelector('input[name=full_name]');if(first)first.focus({preventScroll:true});},350);}});
+  const formService=document.getElementById('pt-form-service');
+  if(formService){const requested=new URLSearchParams(window.location.search).get('service');if(requested){const match=[...formService.options].find(o=>o.value.toLowerCase()===requested.toLowerCase()||o.text.toLowerCase()===requested.toLowerCase());if(match)formService.value=match.value;}}
   const year=document.getElementById('pt-year');if(year)year.textContent=new Date().getFullYear();
   const mapEl=document.getElementById('pt-kenya-map');
   if(mapEl&&window.L){
