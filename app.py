@@ -2939,7 +2939,7 @@ def _prime_preview_response(template_name: str, **context):
 def portals_business_home():
     """Public, indexable business front door for Portals by Toror."""
     response = app.make_response(render_template("portals_home.html", portals_home_schema=_portals_home_schema(), portals_public_base_url=PORTALS_PUBLIC_BASE_URL))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -2958,7 +2958,7 @@ def prime_portal_home():
             "/prime", "Prime school management portal product demonstrations"
         ),
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -2980,7 +2980,7 @@ def mobile_app_services():
             "/mobile-app-development", "Mobile application development"
         ),
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     return response
 
 
@@ -2994,7 +2994,7 @@ def school_software_projects():
             "/school-projects", "Software project development and technical guidance"
         ),
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     return response
 
 
@@ -3023,7 +3023,7 @@ def website_design_kenya():
             "/website-design-kenya", "Website design and web development"
         ),
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     return response
 
 
@@ -3052,7 +3052,7 @@ def custom_software_kenya():
             "/custom-software-development-kenya", "Custom software development"
         ),
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     return response
 
 
@@ -3081,29 +3081,41 @@ PORTALS_PUBLIC_ENDPOINTS = {
 
 def _portals_org_schema():
     base = PORTALS_PUBLIC_BASE_URL
-    return {
+    public_settings = _portals_public_settings()
+    public_email = public_settings.get("email") or "tororinnovations@gmail.com"
+    contact_points = [{
+        "@type": "ContactPoint",
+        "contactType": "sales enquiries",
+        "email": public_email,
+        "areaServed": "KE",
+        "availableLanguage": ["English"]
+    }]
+    if public_settings.get("whatsapp"):
+        contact_points[0]["telephone"] = public_settings["whatsapp"]
+    organization = {
         "@type": "Organization",
         "@id": base + "/#organization",
         "name": "Toror Technology and Innovations Ltd",
         "alternateName": "Portals by Toror",
         "url": base + "/",
         "logo": base + "/static/img/brand/portals-mark.svg",
-        "email": "tororinnovations@gmail.com",
+        "email": public_email,
         "description": "A Kenyan digital development business delivering websites, portals, mobile applications and custom software.",
         "areaServed": {"@type": "Country", "name": "Kenya"},
-        "contactPoint": [{
-            "@type": "ContactPoint",
-            "contactType": "sales enquiries",
-            "email": "tororinnovations@gmail.com",
-            "areaServed": "KE",
-            "availableLanguage": ["English"]
-        }],
+        "contactPoint": contact_points,
         "knowsAbout": [
             "Website design and web development", "School management portals",
             "Mobile application development", "Custom software development",
             "E-commerce platforms", "Workflow and payment integrations"
         ],
     }
+    social_profiles = [
+        public_settings[key] for key in ("instagram", "facebook", "linkedin", "youtube", "tiktok", "x")
+        if public_settings.get(key)
+    ]
+    if social_profiles:
+        organization["sameAs"] = social_profiles
+    return organization
 
 
 def _portals_home_schema():
@@ -3173,7 +3185,7 @@ PORTALS_SEO_PAGES = {
         "lead": "Plan a public-facing school website and a secure digital workspace for administrators, teachers, parents and learners. Portals by Toror builds school systems around the institution's actual workflows, agreed modules and data requirements.",
         "primary_label": "Compare portal prices", "primary_url": "/school-management-system-price-kenya",
         "secondary_label": "Explore the live Prime previews", "secondary_url": "/prime",
-        "facts": ["Basic / VIP / VVIP", "KES 25,000–95,000 guide rates", "Public demos use sample data"],
+        "facts": ["Basic / VIP / VVIP", "KES 15,000–95,000 capped ranges", "Public demos use sample data"],
         "sections": [
             {"label":"01 / TWO CONNECTED PRODUCTS", "title":"A school website is not the same as a school management portal.", "intro":"The public website helps families discover the institution. The management portal supports the work that happens after a learner is enrolled. They can share one identity and visual system while keeping public information separate from confidential school records.", "cards":[
                 {"title":"Public school website", "text":"Present the school's identity, leadership, curriculum, facilities, admissions information, notices, events, contact details and enquiry routes. Visitors can explore the institution without signing in."},
@@ -3197,11 +3209,11 @@ PORTALS_SEO_PAGES = {
             ]}
         ],
         "packages": [
-            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 25,000", "basis":"One-time development guide", "text":"Essential portal starting level."},
-            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 55,000", "basis":"One-time development guide", "text":"Expanded school operations."},
-            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 95,000", "basis":"One-time development guide", "text":"Advanced school-wide tools."}
+            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 15,000–25,000", "basis":"One-time development range", "text":"Essential portal foundation with a capped development estimate."},
+            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 45,000–55,000", "basis":"One-time development range", "text":"Expanded school operations with a capped development estimate."},
+            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 85,000–95,000", "basis":"One-time development range", "text":"Advanced school-wide tools with a capped development estimate."}
         ],
-        "pricing_note": "Guide prices are aligned with the current school-portal estimator. Annual hosting and maintenance is shown separately at KES 9,000 as a guide. The written proposal confirms exactly which modules are included, which are optional, and any third-party or usage costs.",
+        "pricing_note": "Published one-time development ranges are Basic KES 15,000–25,000, VIP KES 45,000–55,000 and VVIP KES 85,000–95,000. The calculator starts at each plan's upper limit and permits KES 2,000 reductions for removed paired scope upgrades, without removing essential portal functions. Annual hosting and maintenance is a separate KES 9,000 guide. The written proposal confirms inclusions, delivery, support and any third-party or usage costs.",
         "faq": [
             {"q":"Can parents and teachers view the portal before the school buys it?", "a":"Yes. The public Prime plan previews are available without a password and use fictional sample data. They do not expose a real school's learners, staff or financial information."},
             {"q":"Do Basic, VIP and VVIP show different features?", "a":"Yes. The preview menu follows the configured plan levels. Basic shows essential modules, VIP adds expanded operations and VVIP shows the complete demonstration menu."},
@@ -3226,10 +3238,10 @@ PORTALS_SEO_PAGES = {
         "secondary_label": "Explore the Prime portal previews", "secondary_url": "/prime",
         "facts": ["KES pricing guide", "One-time development", "Annual hosting shown separately"],
         "sections": [
-            {"label":"01 / STARTING GUIDE", "title":"What do the three school portal levels cost?", "intro":"The current school-portal estimator uses these starting development amounts. They are planning figures, not a fixed quote for every institution. The final proposal confirms modules, branding, data migration, hosting, support and implementation requirements.", "cards":[
-                {"title":"Basic — KES 25,000", "text":"Entry-level development guide for essential school portal functionality."},
-                {"title":"VIP — KES 55,000", "text":"Expanded development guide for schools needing broader operational workspaces."},
-                {"title":"VVIP — KES 95,000", "text":"Advanced development guide for a wider school-wide feature set."}
+            {"label":"01 / STARTING GUIDE", "title":"What do the three school portal levels cost?", "intro":"The school-portal estimator presents a transparent development range for each plan. The selector starts at the package ceiling; each removed paired scope upgrade reduces the estimate in KES 2,000 steps while essential functions remain included. The final proposal confirms modules, branding, migration, hosting, support and implementation requirements.", "cards":[
+                {"title":"Basic — KES 15,000–25,000", "text":"Entry-level development range for essential school portal functionality."},
+                {"title":"VIP — KES 45,000–55,000", "text":"Expanded development range for schools needing broader operational workspaces."},
+                {"title":"VVIP — KES 85,000–95,000", "text":"Advanced development range for a wider school-wide feature set."}
             ]},
             {"label":"02 / TOTAL COST OF OWNERSHIP", "title":"Compare the full cost, not only the initial amount.", "intro":"For a practical budget, include annual hosting and maintenance as well as any payment-provider, SMS, domain, messaging or third-party charges that apply. The example below assumes the current KES 9,000 annual hosting guide remains unchanged throughout the period.", "cards":[
                 {"title":"One-time development", "text":"A defined project scope is priced before work begins. The agreement should state deliverables, acceptance criteria, source-code and data rights, handover, support and what happens when the scope changes."},
@@ -3238,14 +3250,14 @@ PORTALS_SEO_PAGES = {
             ]}
         ],
         "packages": [
-            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 25,000", "basis":"Development", "text":"KES 34,000 illustrative first year; KES 52,000 over three years."},
-            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 55,000", "basis":"Development", "text":"KES 64,000 illustrative first year; KES 82,000 over three years."},
-            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 95,000", "basis":"Development", "text":"KES 104,000 illustrative first year; KES 122,000 over three years."}
+            {"name":"Basic", "tag":"01 / FOUNDATION", "price":"KES 15,000–25,000", "basis":"One-time development", "text":"KES 24,000–34,000 illustrative first year; KES 42,000–52,000 over three years."},
+            {"name":"VIP", "tag":"02 / CONNECTED", "price":"KES 45,000–55,000", "basis":"One-time development", "text":"KES 54,000–64,000 illustrative first year; KES 72,000–82,000 over three years."},
+            {"name":"VVIP", "tag":"03 / COMPLETE", "price":"KES 85,000–95,000", "basis":"One-time development", "text":"KES 94,000–104,000 illustrative first year; KES 112,000–122,000 over three years."}
         ],
-        "pricing_note": "Illustrative totals add KES 9,000 for each year of hosting/maintenance to the one-time development guide. They assume no price change and exclude any charges not explicitly listed, such as domain registration/renewal, SMS or WhatsApp usage, payment transaction fees, external API costs and additional support agreements. Confirm the final inclusions in a signed quotation.",
+        "pricing_note": "Illustrative totals add KES 9,000 for each year of hosting/maintenance to the one-time development range. They assume no price change and exclude any charges not explicitly listed, such as domain registration/renewal, SMS or WhatsApp usage, payment transaction fees, external API costs and additional support agreements. Confirm the final inclusions in a signed quotation.",
         "faq": [
-            {"q":"Are the KES 25,000, 55,000 and 95,000 amounts monthly?", "a":"No. They are one-time development guide amounts in the current estimator. Annual hosting and maintenance is shown separately at KES 9,000 as a guide."},
-            {"q":"Are all features included in the starting price?", "a":"Not automatically. The final quotation must map the selected plan to included and optional modules. The school should receive an itemised scope before approving the project."},
+            {"q":"Are the school portal ranges monthly?", "a":"No. Basic is KES 15,000–25,000, VIP is KES 45,000–55,000 and VVIP is KES 85,000–95,000 as one-time development ranges. Annual hosting and maintenance is shown separately at KES 9,000 as a guide."},
+            {"q":"Can the selected features take the estimate above the published price?", "a":"No. The calculator starts at the upper end of the selected plan and reduces the estimate by KES 2,000 for each removed paired upgrade, while core functions remain included. Core access, learner records and essential administration remain part of every configuration. Annual hosting is shown as a separate line."},
             {"q":"Are SMS, WhatsApp and M-Pesa charges included?", "a":"Third-party usage and transaction charges are not assumed to be included. Their provider terms and any integration work should be listed separately in the proposal."},
             {"q":"Can you quote a school with several campuses or a large learner population?", "a":"Yes. Multi-campus workflows, data volume, staff roles, migration and reporting requirements should be assessed before the price and implementation plan are confirmed."}
         ],
@@ -3255,22 +3267,16 @@ PORTALS_SEO_PAGES = {
             {"title":"Request a proposal", "url":"/?service=School%20website%20and%20management%20portal#contact", "text":"Submit your school's requirements for a written quotation."}
         ],
         "cost_rows": [
-            {"plan":"Basic", "development":"KES 25,000", "year1":"KES 34,000", "three_year":"KES 52,000"},
-            {"plan":"VIP", "development":"KES 55,000", "year1":"KES 64,000", "three_year":"KES 82,000"},
-            {"plan":"VVIP", "development":"KES 95,000", "year1":"KES 104,000", "three_year":"KES 122,000"}
+            {"plan":"Basic", "development":"KES 15,000–25,000", "year1":"KES 24,000–34,000", "three_year":"KES 42,000–52,000"},
+            {"plan":"VIP", "development":"KES 45,000–55,000", "year1":"KES 54,000–64,000", "three_year":"KES 72,000–82,000"},
+            {"plan":"VVIP", "development":"KES 85,000–95,000", "year1":"KES 94,000–104,000", "three_year":"KES 112,000–122,000"}
         ],
         "addons": [
-            {"name":"Admissions & application forms", "price":"KES 6,000"},
-            {"name":"Photo & video gallery", "price":"KES 3,500"},
-            {"name":"Staff & teacher directory", "price":"KES 3,000"},
-            {"name":"News, notices & events", "price":"KES 4,000"},
-            {"name":"Parent login area", "price":"KES 12,000"},
-            {"name":"Student login area", "price":"KES 12,000"},
-            {"name":"Results & academic records", "price":"KES 15,000"},
-            {"name":"Fee statements & payment integration", "price":"KES 18,000"},
-            {"name":"SMS / WhatsApp notifications setup", "price":"KES 6,000"},
-            {"name":"Multi-campus support", "price":"KES 12,000"},
-            {"name":"Existing content migration", "price":"KES 5,000"}
+            {"name":"Guided admission forms + applicant tracking", "price":"KES 2,000 paired reduction"},
+            {"name":"Broadcast notices + message history", "price":"KES 2,000 paired reduction"},
+            {"name":"Printable progress reports + report exports", "price":"KES 2,000 paired reduction"},
+            {"name":"Detailed staff directory + access review reports", "price":"KES 2,000 paired reduction"},
+            {"name":"School event calendar + photo gallery", "price":"KES 2,000 paired reduction"}
         ]
     },
     "mpesa": {
@@ -3379,11 +3385,11 @@ PORTALS_SEO_PAGES = {
             ]}
         ],
         "packages": [
-            {"name":"Basic", "tag":"SCHOOL WEBSITE", "price":"From KES 25,000", "basis":"Current development guide", "text":"A starting point for an institution's public website. Final scope is confirmed in the quotation."}
+            {"name":"Public school website", "tag":"SCHOOL WEBSITE", "price":"From KES 25,000", "basis":"Separate website development guide", "text":"A starting point for an institution's public-facing website. A connected management portal is scoped separately."}
         ],
-        "pricing_note": "The Basic KES 25,000 amount is the current school website / portal estimator's starting guide. Additional pages, admissions workflows, portals, migration, integrations, domain and ongoing service requirements can change the final quotation.",
+        "pricing_note": "This KES 25,000 starting guide applies to a public-facing school website only. A connected school management portal is a separate product with published Basic KES 15,000–25,000, VIP KES 45,000–55,000 and VVIP KES 85,000–95,000 development ranges. Additional public pages, content migration, integrations, domain and ongoing service requirements are confirmed in the website quotation.",
         "faq": [
-            {"q":"How much does a school website cost in Kenya?", "a":"The current Basic development guide starts at KES 25,000. The final amount depends on the content, number of pages, forms, integrations and whether a management portal is also required."},
+            {"q":"How much does a public school website cost in Kenya?", "a":"The public-facing school website guide starts at KES 25,000. A management portal is priced separately using the Basic, VIP and VVIP ranges on the school portal pricing page. The final website amount depends on content, pages, forms and integrations."},
             {"q":"Can we update our notices and school information ourselves?", "a":"Content management and update permissions should be included in the project specification. The handover should explain which school staff can edit each part of the site."},
             {"q":"Can our website connect to Prime Schools Portal?", "a":"Yes. The public website can provide a clear route to the secure Prime management portal. Real parent, teacher and administrator accounts remain protected."}
         ],
@@ -3403,7 +3409,7 @@ def _render_portals_seo_page(page_key: str):
         "portals_seo_page.html", page=page, seo_schema=schema,
         portals_public_base_url=PORTALS_PUBLIC_BASE_URL,
     ))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -3422,11 +3428,11 @@ def portals_pricing_page():
         "secondary_label": "Request a project quotation", "secondary_url": "/?service=Website%20or%20software%20project#contact",
         "facts": ["KES school-portal guide rates", "Scope-based custom quotations", "Hosting and third-party fees separated"],
         "packages": [
-            {"name":"Basic", "tag":"SCHOOL WEBSITE / FOUNDATION", "price":"KES 25,000", "basis":"One-time development guide", "text":"The current starting estimate for an essential school website / Basic portal scope."},
-            {"name":"VIP", "tag":"SCHOOL PORTAL / CONNECTED", "price":"KES 55,000", "basis":"One-time development guide", "text":"The current guide estimate for an expanded school portal scope."},
-            {"name":"VVIP", "tag":"SCHOOL SYSTEM / COMPLETE", "price":"KES 95,000", "basis":"One-time development guide", "text":"The current guide estimate for the expanded Prime school-management experience."}
+            {"name":"Basic", "tag":"SCHOOL PORTAL / FOUNDATION", "price":"KES 15,000–25,000", "basis":"One-time development range", "text":"Essential school workspace, with up to five paired scope bundles inside the published ceiling."},
+            {"name":"VIP", "tag":"SCHOOL PORTAL / CONNECTED", "price":"KES 45,000–55,000", "basis":"One-time development range", "text":"Expanded school operations, with up to five paired scope bundles inside the published ceiling."},
+            {"name":"VVIP", "tag":"SCHOOL SYSTEM / COMPLETE", "price":"KES 85,000–95,000", "basis":"One-time development range", "text":"Advanced school-wide operations, with up to five paired scope bundles inside the published ceiling."}
         ],
-        "pricing_note": "These three prices are the current school-portal estimator's development guide amounts only. The separately displayed KES 9,000 annual hosting/maintenance guide applies to that calculator. They are not blanket prices for every business website, mobile application or custom software project. Confirm package inclusions, delivery, domain, support and third-party costs in the written proposal.",
+        "pricing_note": "The school-portal development ranges are capped: Basic KES 15,000–25,000, VIP KES 45,000–55,000 and VVIP KES 85,000–95,000. Each removed paired scope upgrade reduces the estimate by exactly KES 2,000, and the estimate stays inside the published bracket. Annual hosting and maintenance is a separate KES 9,000 guide; it is shown independently from one-time development. These are not blanket prices for every business website, mobile application or custom software project.",
         "sections": [
             {"label":"01 / WEBSITE DEVELOPMENT", "title":"Website design and e-commerce costs depend on the transaction journey.", "intro":"A small informational website and an online shop have different design, data and operational requirements. The quotation should reflect the pages, content, forms and customer journeys the site must support.", "cards":[
                 {"title":"Business and corporate websites", "text":"Page count, custom design, content writing, languages, photography, contact forms, search setup and the number of people who need to update the site affect the scope."},
@@ -3466,7 +3472,7 @@ def portals_pricing_page():
     }
     schema = _portals_page_schema(page["title"], page["description"], page["path"], page["service"])
     response = app.make_response(render_template("portals_seo_page.html", page=page, seo_schema=schema, portals_public_base_url=PORTALS_PUBLIC_BASE_URL))
-    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["Cache-Control"] = "public, max-age=60"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -3588,7 +3594,7 @@ def prime_demo(tier: str, role: str, section: str):
 PORTALS_ADMIN_NAME_ENV = "PORTALS_ADMIN_NAME"
 PORTALS_ADMIN_PASSWORD_ENV = "PORTALS_ADMIN_PASSWORD"
 PORTALS_BACKUP_ALLOWED_EXT = {"db", "sqlite", "sqlite3"}
-PORTALS_OWNER_STATUSES = {"Pending", "Contacted", "Quoted", "Accepted", "Declined"}
+PORTALS_OWNER_STATUSES = {"Pending", "Contacted", "Proposed", "Quoted", "Accepted", "In progress", "Completed", "Declined", "Cancelled"}
 _PORTALS_DB_LOCK = threading.RLock()
 _PORTALS_DB_READY = False
 
@@ -3659,6 +3665,10 @@ def init_portals_business_db():
                     failed_count INTEGER NOT NULL DEFAULT 0,
                     locked_until TEXT NOT NULL DEFAULT ''
                 );
+                CREATE TABLE IF NOT EXISTS portal_site_settings (
+                    setting_key TEXT PRIMARY KEY,
+                    setting_value TEXT NOT NULL DEFAULT ''
+                );
             """)
             existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(portal_enquiries)")}
             if "configuration" not in existing_columns:
@@ -3701,6 +3711,38 @@ def _portals_whatsapp_number(value):
 
 
 app.jinja_env.filters["wa_number"] = _portals_whatsapp_number
+
+
+PORTALS_PUBLIC_SETTING_DEFAULTS = {
+    "email": "tororinnovations@gmail.com",
+    "whatsapp": "",
+    "instagram": "",
+    "facebook": "",
+    "linkedin": "",
+    "youtube": "",
+    "tiktok": "",
+    "x": "",
+}
+
+
+def _portals_public_settings():
+    """Return public contact channels saved by the owner, with safe defaults."""
+    try:
+        rows = _portals_db_query("SELECT setting_key, setting_value FROM portal_site_settings")
+        values = dict(PORTALS_PUBLIC_SETTING_DEFAULTS)
+        values.update({str(row["setting_key"]): str(row["setting_value"] or "") for row in rows})
+        return values
+    except Exception as exc:
+        app.logger.warning("Portals public contact settings could not be read: %s", exc)
+        return dict(PORTALS_PUBLIC_SETTING_DEFAULTS)
+
+
+@app.context_processor
+def portals_public_template_context():
+    # Keep the separate school workspace independent of the Portals business CRM.
+    if request.endpoint in PORTALS_PUBLIC_ENDPOINTS:
+        return {"portals_public_settings": _portals_public_settings()}
+    return {}
 
 
 def portals_csrf_token():
@@ -3901,6 +3943,7 @@ def portals_owner_dashboard():
         accepted_total=accepted_total, contacts_total=contacts_total,
         enquiries=enquiries, contacts=contacts, top_pages=top_pages,
         daily_views=daily_views, admin_name=os.environ.get(PORTALS_ADMIN_NAME_ENV, "Owner"),
+        public_settings=_portals_public_settings(),
     ))
     return _portals_business_noindex(response)
 
@@ -3916,6 +3959,69 @@ def portals_owner_update_enquiry(enquiry_id):
     _portals_db_execute("UPDATE portal_enquiries SET status=?,admin_notes=? WHERE id=?", (status, notes, enquiry_id))
     flash("Project request updated.", "success")
     return redirect(url_for("portals_owner_dashboard") + "#requests")
+
+
+@app.route("/owner/enquiry/<int:enquiry_id>/delete", methods=["POST"])
+@portals_owner_required
+def portals_owner_delete_enquiry(enquiry_id):
+    _verify_portals_csrf()
+    rows = _portals_db_query("SELECT id FROM portal_enquiries WHERE id=?", (enquiry_id,))
+    if not rows:
+        flash("That project record no longer exists.", "error")
+        return redirect(url_for("portals_owner_dashboard") + "#requests")
+    _portals_db_execute("DELETE FROM portal_whatsapp_contacts WHERE enquiry_id=?", (enquiry_id,))
+    _portals_db_execute("DELETE FROM portal_enquiries WHERE id=?", (enquiry_id,))
+    flash("Project record deleted, including its linked enquiry contact.", "success")
+    return redirect(url_for("portals_owner_dashboard") + "#requests")
+
+
+@app.route("/owner/contacts/<int:contact_id>/delete", methods=["POST"])
+@portals_owner_required
+def portals_owner_delete_contact(contact_id):
+    _verify_portals_csrf()
+    _portals_db_execute("DELETE FROM portal_whatsapp_contacts WHERE id=?", (contact_id,))
+    flash("Contact removed.", "success")
+    return redirect(url_for("portals_owner_dashboard") + "#contacts")
+
+
+@app.route("/owner/settings", methods=["POST"])
+@portals_owner_required
+def portals_owner_update_settings():
+    _verify_portals_csrf()
+    email = request.form.get("email", "").strip()[:200]
+    whatsapp = request.form.get("whatsapp", "").strip()[:40]
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        flash("Enter a valid public email address.", "error")
+        return redirect(url_for("portals_owner_dashboard") + "#public-contact")
+    if whatsapp and len(re.sub(r"\D", "", whatsapp)) < 9:
+        flash("Enter a valid WhatsApp number, including its country code where possible.", "error")
+        return redirect(url_for("portals_owner_dashboard") + "#public-contact")
+
+    allowed_socials = ("instagram", "facebook", "linkedin", "youtube", "tiktok", "x")
+    settings = {"email": email, "whatsapp": whatsapp}
+    for key in allowed_socials:
+        value = request.form.get(key, "").strip()[:500]
+        if value:
+            parsed = urllib.parse.urlsplit(value)
+            if parsed.scheme != "https" or not parsed.netloc:
+                flash(f"The {key.title()} link must be a full HTTPS URL.", "error")
+                return redirect(url_for("portals_owner_dashboard") + "#public-contact")
+        settings[key] = value
+
+    init_portals_business_db()
+    with _PORTALS_DB_LOCK:
+        conn = _portals_db_connect()
+        try:
+            conn.executemany(
+                "INSERT INTO portal_site_settings(setting_key,setting_value) VALUES(?,?) "
+                "ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value",
+                [(key, value) for key, value in settings.items()],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    flash("Public contact details and social links saved. The WhatsApp button will appear when a number is set.", "success")
+    return redirect(url_for("portals_owner_dashboard") + "#public-contact")
 
 
 @app.route("/owner/contacts/add", methods=["POST"])
@@ -4052,8 +4158,17 @@ def portals_submit_project_request():
             (enquiry_id, name, organisation, phone, email, "Opted in through project request form."),
         )
     session["portals_enquiry_submitted_at"] = datetime.utcnow().isoformat(timespec="seconds")
-    flash("Your project request has been received. The team will review the brief and contact you using the details supplied.", "success")
-    return redirect(url_for("portals_business_home") + "#contact")
+    session["portals_last_request_reference"] = f"PT-{datetime.utcnow().strftime('%Y%m%d')}-{int(enquiry_id):05d}"
+    return redirect(url_for("portals_request_confirmed"))
+
+
+@app.route("/request-confirmed")
+def portals_request_confirmed():
+    reference = session.get("portals_last_request_reference", "")
+    if not reference:
+        return redirect(url_for("portals_business_home") + "#contact")
+    response = app.make_response(render_template("portals_request_confirmation.html", request_reference=reference))
+    return _portals_business_noindex(response)
 
 
 # -------------------------

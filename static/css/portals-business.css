@@ -57,3 +57,76 @@
 @media(max-width:640px){.pt-btn-outline{width:100%;justify-content:space-between}.pt-hero-actions{align-items:stretch;flex-direction:column}.pt-hero-actions .pt-text-link{align-self:flex-start}}
 
 @media(max-width:760px){.pt-hero{grid-template-columns:1fr;min-height:0;padding-top:78px;padding-bottom:40px}.pt-hero-copy{grid-column:1;grid-row:1}.pt-cosmos{grid-column:1;grid-row:2;justify-self:center;width:min(100%,480px);height:390px;transform:scale(.82);transform-origin:center;margin:-2px auto -45px}}
+
+/* Refined warm-neutral palette with a very slow, low-contrast ambient shift. */
+:root{--pt-bg:#111d24;--pt-panel:#18252b;--pt-panel2:#202f32;--pt-gold:#d0aa56;--pt-gold2:#f0d78b;--pt-muted:#b3b6ad;--pt-line:rgba(224,198,137,.2);--pt-teal:#83a99d;--pt-amber:#d5a65a}
+body.pt-site{position:relative;isolation:isolate;background-color:#111d24;background-image:linear-gradient(125deg,#111d24 0%,#15272b 36%,#22291f 68%,#191f27 100%);background-size:260% 260%;animation:pt-background-drift 52s ease-in-out infinite}
+body.pt-site:before{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 22% 24%,rgba(205,170,83,.11),transparent 38%),radial-gradient(ellipse at 78% 64%,rgba(102,153,137,.10),transparent 40%),radial-gradient(ellipse at 48% 100%,rgba(195,139,77,.07),transparent 38%);background-size:160% 160%;animation:pt-light-drift 64s ease-in-out infinite alternate}
+@keyframes pt-background-drift{0%,100%{background-position:0% 40%}50%{background-position:100% 60%}}
+@keyframes pt-light-drift{0%{transform:translate3d(-1%,0,0);opacity:.7}100%{transform:translate3d(1.5%,-1%,0);opacity:1}}
+.pt-header{background:rgba(15,27,33,.93);border-bottom-color:rgba(223,198,140,.12)}
+.pt-hero{background:radial-gradient(ellipse at 76% 44%,rgba(196,157,76,.15),transparent 39%),linear-gradient(112deg,#111d24 0%,#162a2e 52%,#20271f 100%)}
+.pt-hero:before{background:linear-gradient(90deg,rgba(15,28,34,.15),transparent 60%),repeating-linear-gradient(0deg,transparent 0 79px,rgba(242,225,178,.025) 80px),repeating-linear-gradient(90deg,transparent 0 79px,rgba(242,225,178,.025) 80px)}
+.pt-buy-strip{background:linear-gradient(105deg,#f0e9d7,#e7e1cb 55%,#dce7df);border-bottom-color:#c7b88e}
+.pt-buy-strip-link{background:#1a292c;color:#f4e6bf;border:1px solid rgba(56,83,76,.3);transition:background .2s,border-color .2s}
+.pt-buy-strip-link:hover{background:#28403e;border-color:#927a47}
+.pt-contact-section{background:linear-gradient(115deg,rgba(25,39,43,.98),rgba(17,29,36,.98) 68%);border-color:rgba(223,198,140,.16)}
+.pt-cta-section{background:linear-gradient(110deg,#1c2b2c,#172229 65%);border-color:rgba(223,198,140,.18)}
+.pt-footer{background:#0d171d}
+.pt-section-index,.pt-kicker{color:#d8b65f}
+.pt-hero h1 em,.pt-intro h2 em,.pt-work-heading h2 em,.pt-map-copy h2 em,.pt-school-copy h2 em,.pt-pricing-heading h2 em,.pt-cta-content h2 em{color:#f0d78b}
+
+/* Portfolio entries are formal project links, not playful illustration cards. */
+.pt-work-grid-professional{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pt-work-grid-professional .pt-work-card{display:flex;flex-direction:column;min-height:245px;padding:22px;background:linear-gradient(145deg,rgba(31,47,51,.92),rgba(19,31,37,.96));border:1px solid rgba(224,198,137,.18);border-radius:5px;box-shadow:0 14px 34px rgba(0,0,0,.12);transition:border-color .22s,background .22s,transform .22s}
+.pt-work-grid-professional .pt-work-card:hover{transform:translateY(-3px);border-color:rgba(230,198,120,.58);background:linear-gradient(145deg,rgba(39,60,60,.96),rgba(22,37,42,.98))}
+.pt-work-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.09);font:8px var(--pt-mono);letter-spacing:.12em;color:#a9b3aa}
+.pt-work-card-top span:first-child{color:var(--pt-gold2)}
+.pt-work-grid-professional .pt-work-card h3{font:500 24px var(--pt-serif);color:#f1ecdf;margin:21px 0 8px;letter-spacing:-.015em}
+.pt-work-grid-professional .pt-work-card p{font-size:11px;line-height:1.75;color:#aeb4ae;margin:0 0 20px;max-width:310px}
+.pt-work-button{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:auto;width:100%;padding:11px 13px;border:1px solid rgba(223,198,140,.32);background:rgba(211,173,88,.08);color:#f0d78b;font:9px var(--pt-mono);letter-spacing:.06em;text-transform:uppercase;transition:background .2s,border-color .2s}
+.pt-work-button:hover{background:rgba(211,173,88,.17);border-color:#d9bb72}
+.pt-work-button span{font-size:14px}
+.pt-social-links{display:flex;flex-wrap:wrap;gap:8px;margin:5px 0}
+.pt-social-links a,.pt-footer-social-link{display:inline-flex;align-items:center;gap:7px;color:#d8c99f!important;font-size:10px}
+.pt-social-links a{padding:6px 8px;border:1px solid rgba(223,198,140,.16)}
+.pt-wa-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1e9e64;color:#fff;font:700 13px/1 Arial,sans-serif}
+.pt-floating-whatsapp{position:fixed;right:22px;bottom:22px;z-index:30;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:999px;background:#168b58;color:#fff;box-shadow:0 8px 25px rgba(0,0,0,.24);font-size:11px;font-weight:700;transition:transform .2s,background .2s}
+.pt-floating-whatsapp:hover{transform:translateY(-2px);background:#11794c}
+.pt-floating-whatsapp .pt-wa-icon{width:24px;height:24px;background:rgba(255,255,255,.18)}
+
+/* Paired-scope selector: clear bundle contents and a strict published price ceiling. */
+.pt-bundle-intro{font-size:10px;line-height:1.7;color:#6d6659;margin:-3px 0 12px;max-width:680px}
+.pt-addons label{align-items:center;gap:12px;padding:11px 0}
+.pt-addons label>span{display:grid;gap:3px}
+.pt-addons label>span>b{font-size:11px;color:#39352d}
+.pt-addons label>span>small{font-size:9px;color:#786f60;line-height:1.4}
+.pt-addons label>strong{font:10px var(--pt-mono);color:#866832;white-space:nowrap}
+.pt-plan-option strong{font-size:16px;letter-spacing:-.02em}
+.pt-estimate-summary .pt-estimate-total b{color:#87662f}
+.pt-form-note{display:block}
+
+/* Submission receipt. A request is confirmed as received, never mislabelled as paid. */
+.pt-confirm-page{min-height:100vh;display:grid;place-items:center;padding:28px;background:linear-gradient(135deg,#13232a,#1d302e 55%,#292718)}
+.pt-confirm-card{width:min(720px,100%);padding:clamp(28px,6vw,58px);background:#f1ede2;color:#24231e;border:1px solid rgba(225,207,166,.42);box-shadow:0 26px 90px rgba(0,0,0,.3)}
+.pt-confirm-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#dceadf;color:#28714d;font-size:25px;font-weight:800;margin-bottom:25px}
+.pt-confirm-card h1{font:500 clamp(34px,5vw,54px)/1.08 var(--pt-serif);letter-spacing:-.04em;margin:18px 0 12px;color:#1d2929}
+.pt-confirm-card>p{max-width:560px;font-size:13px;line-height:1.8;color:#615e54}
+.pt-confirm-reference{display:grid;gap:7px;padding:16px 18px;margin:25px 0;background:#e7e0ce;border:1px solid #d1c5a8}
+.pt-confirm-reference span{font:8px var(--pt-mono);letter-spacing:.14em;color:#89744b}
+.pt-confirm-reference strong{font:500 21px var(--pt-mono);color:#2a3734}
+.pt-confirm-note{padding:18px 0;border-top:1px solid #d5ccb9;border-bottom:1px solid #d5ccb9}
+.pt-confirm-note>b{font-size:12px;color:#263630}
+.pt-confirm-note p{font-size:11px;line-height:1.8;color:#716b5e;margin:8px 0 0}
+.pt-confirm-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}
+.pt-confirm-actions .pt-btn{font-family:var(--pt-sans)}
+.pt-confirm-actions .pt-btn-outline{color:#66512c;border-color:#b7a170;background:transparent}
+
+@media(max-width:900px){.pt-work-grid-professional{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pt-work-grid-professional{grid-template-columns:1fr}.pt-work-grid-professional .pt-work-card{min-height:215px}.pt-floating-whatsapp{right:13px;bottom:13px;padding:9px 12px}.pt-confirm-actions{display:grid}.pt-confirm-actions .pt-btn{width:100%}}
+@media(prefers-reduced-motion:reduce){body.pt-site,body.pt-site:before{animation:none!important}.pt-work-grid-professional .pt-work-card,.pt-floating-whatsapp{transition:none!important}}
+
+/* Recognisable WhatsApp mark for public contact actions. */
+.pt-wa-icon svg{display:block;width:16px;height:16px;color:currentColor}
+.pt-floating-whatsapp .pt-wa-icon svg{width:18px;height:18px}
+.pt-footer-social-link .pt-wa-icon{display:inline-flex;align-items:center;justify-content:center}
