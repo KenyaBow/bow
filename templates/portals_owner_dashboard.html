@@ -1,12 +1,99 @@
 <!doctype html>
-<html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Portals Owner Console</title><link rel="stylesheet" href="{{ url_for('static', filename='css/portals-owner.css') }}"></head>
-<body class="po-body po-dashboard"><header class="po-topbar"><a class="po-brand" href="/"><img src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt=""><span><b>PORTALS</b><small>OWNER CONSOLE</small></span></a><div class="po-top-actions"><span>Signed in as {{ admin_name }}</span><form method="post" action="{{ url_for('portals_owner_logout') }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><button class="po-logout">Sign out</button></form></div></header>
-<main class="po-main"><div class="po-heading"><div><div class="po-eyebrow">TOROR TECHNOLOGY / BUSINESS OPERATIONS</div><h1>Business overview</h1><p>Website activity, project enquiries, order pipeline and opted-in WhatsApp contacts.</p></div><a class="po-visit" href="/" target="_blank" rel="noopener">View public website ↗</a></div>
-{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="po-flashes">{% for category, message in messages %}<div class="po-alert {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
-<section class="po-stat-grid"><article><span>PAGE VIEWS / TODAY</span><b>{{ today_views }}</b><small>Successful public page loads</small></article><article><span>PAGE VIEWS / 30 DAYS</span><b>{{ last_30 }}</b><small>Bot traffic filtered out</small></article><article><span>UNIQUE BROWSERS / 30 DAYS</span><b>{{ unique_30 }}</b><small>Approximate, privacy-conscious count</small></article><article><span>PROJECT REQUESTS</span><b>{{ enquiry_total }}</b><small>{{ pending_total }} pending · {{ accepted_total }} accepted</small></article><article><span>WHATSAPP CONTACTS</span><b>{{ contacts_total }}</b><small>Only opted-in or manually added contacts</small></article></section>
-<div class="po-content-grid"><section class="po-panel po-analytics"><div class="po-panel-head"><div><div class="po-eyebrow">TRAFFIC</div><h2>Recent activity</h2></div><span>LAST 14 DAYS</span></div><div class="po-chart">{% for day in daily_views %}<div class="po-chart-col"><div class="po-chart-bar" style="height:{{ [day.views * 12, 100] | min }}%" title="{{ day.views }} views"></div><small>{{ day.day[5:] }}</small></div>{% else %}<p>No recorded website visits yet. Public HTML visits will appear here after deployment.</p>{% endfor %}</div><div class="po-top-pages"><b>Most viewed pages · 30 days</b>{% for page in top_pages %}<div><code>{{ page.path }}</code><span>{{ page.views }}</span></div>{% else %}<small>No page data yet.</small>{% endfor %}</div></section>
-<section class="po-panel po-backup" id="backup"><div class="po-eyebrow">DATA MANAGEMENT</div><h2>Business database</h2><p>Back up and restore the Portals enquiries, analytics and WhatsApp contact database. This is separate from Prime's school records database.</p><a class="po-primary" href="{{ url_for('portals_owner_backup') }}">Download SQLite backup ↓</a><form method="post" action="{{ url_for('portals_owner_restore') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><label>Restore a verified backup<input type="file" name="backup_file" accept=".db,.sqlite,.sqlite3" required></label><button class="po-secondary" type="submit" onclick="return confirm('Restore this Portals business database? A safety copy of the current database will be retained.');">Validate & restore backup</button></form><small class="po-note">Restore accepts only valid Portals business SQLite files with the required tables. The existing database is copied before replacement.</small></section></div>
-<section class="po-panel po-requests" id="requests"><div class="po-panel-head"><div><div class="po-eyebrow">SALES PIPELINE</div><h2>Project requests & orders</h2></div><span>{{ enquiries|length }} MOST RECENT</span></div>{% if enquiries %}<div class="po-table-wrap"><table><thead><tr><th>Request</th><th>Service / package</th><th>Contact</th><th>Received</th><th>Status & notes</th></tr></thead><tbody>{% for item in enquiries %}<tr><td><b>{{ item.full_name }}</b><small>{{ item.organisation or 'Independent client' }}</small><p>{{ item.project_details or 'No additional brief supplied.' }}</p></td><td>{{ item.service }}<small>{{ item.package or 'Custom scope' }} · {{ item.budget or 'Budget not stated' }}</small>{% if item.configuration %}<small class="po-config">{{ item.configuration }}</small>{% endif %}<small>Source: {{ item.source_path }}</small></td><td>{% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% endif %}{% if item.phone %}<small>{{ item.phone }}</small>{% if item.whatsapp_consent %}<a class="po-wa" target="_blank" rel="noopener" href="https://wa.me/{{ item.phone|wa_number }}">Open WhatsApp ↗</a>{% endif %}{% endif %}</td><td>{{ item.created_at }}</td><td><form class="po-status-form" method="post" action="{{ url_for('portals_owner_update_enquiry', enquiry_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><select name="status">{% for status in ['Pending','Contacted','Quoted','Accepted','Declined'] %}<option value="{{ status }}" {% if item.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select><textarea name="admin_notes" rows="2" placeholder="Internal note">{{ item.admin_notes }}</textarea><button>Save update</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="po-empty">No project requests have been submitted yet. New website, portal, app and software enquiries will appear here.</div>{% endif %}</section>
-<section class="po-panel po-contacts" id="contacts"><div class="po-panel-head"><div><div class="po-eyebrow">CLIENT RELATIONSHIPS</div><h2>WhatsApp contacts</h2></div><span>{{ contacts|length }} SAVED</span></div><form class="po-add-contact" method="post" action="{{ url_for('portals_owner_add_contact') }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><input name="full_name" required placeholder="Contact name"><input name="phone" required placeholder="Phone / WhatsApp"><input name="organisation" placeholder="Organisation"><input name="email" type="email" placeholder="Email"><input name="notes" placeholder="Notes"><button type="submit">Add contact +</button></form>{% if contacts %}<div class="po-contact-list">{% for contact in contacts %}<article><div><b>{{ contact.full_name }}</b><small>{{ contact.organisation or 'No organisation' }} · {{ contact.phone }}</small>{% if contact.notes %}<small>{{ contact.notes }}</small>{% endif %}</div><a target="_blank" rel="noopener" href="https://wa.me/{{ contact.phone|wa_number }}">Message ↗</a></article>{% endfor %}</div>{% else %}<div class="po-empty">No WhatsApp contacts saved yet. Visitors who consent to WhatsApp follow-up will be added here.</div>{% endif %}</section>
-<div class="po-bottom-note">Analytics uses a one-way visitor hash; raw IP addresses are not stored. Business backups here do not include Prime school data, student records or the school's payment database.</div>
-</main></body></html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Portals Owner Workspace | Toror Technology</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portals-owner.css') }}">
+</head>
+<body class="po-body po-dashboard">
+<header class="po-topbar">
+  <a class="po-brand" href="/"><img src="{{ url_for('static', filename='img/brand/portals-mark.svg') }}" alt=""><span><b>PORTALS</b><small>BUSINESS WORKSPACE</small></span></a>
+  <div class="po-top-actions"><a class="po-visit" href="/" target="_blank" rel="noopener">View public website ↗</a><span>Signed in · {{ admin_name }}</span><form method="post" action="{{ url_for('portals_owner_logout') }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><button class="po-logout">Sign out</button></form></div>
+</header>
+<div class="po-layout">
+  <aside class="po-sidebar">
+    <div class="po-sidebar-label">WORKSPACE</div>
+    <nav aria-label="Owner workspace navigation">
+      <a href="#overview" class="is-active"><span>◫</span> Overview</a>
+      <a href="#projects"><span>▤</span> Projects & proposals <b>{{ enquiry_total }}</b></a>
+      <a href="#contacts"><span>◉</span> Client contacts <b>{{ contacts_total }}</b></a>
+      <a href="#public-contact"><span>↗</span> Public contact & socials</a>
+      <a href="#backup"><span>⤓</span> Backup & recovery</a>
+    </nav>
+    <div class="po-sidebar-foot"><span class="po-status-dot"></span> Business workspace active<small>Private owner access</small></div>
+  </aside>
+
+  <main class="po-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="po-flashes">{% for category, message in messages %}<div class="po-alert {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+
+    <section class="po-page-heading" id="overview">
+      <div><div class="po-eyebrow">TOROR TECHNOLOGY / BUSINESS OPERATIONS</div><h1>Business overview</h1><p>Manage enquiries, proposals, client contacts, public channels and business records from one workspace.</p></div>
+      <div class="po-heading-meta"><span>PORTALS BY TOROR</span><small>Owner administration</small></div>
+    </section>
+
+    <section class="po-stat-grid" aria-label="Business statistics">
+      <article><span>PAGE VIEWS / TODAY</span><b>{{ today_views }}</b><small>Successful public page loads</small></article>
+      <article><span>PAGE VIEWS / 30 DAYS</span><b>{{ last_30 }}</b><small>Bot traffic filtered out</small></article>
+      <article><span>UNIQUE BROWSERS / 30 DAYS</span><b>{{ unique_30 }}</b><small>Approximate, privacy-conscious count</small></article>
+      <article><span>PROJECT RECORDS</span><b>{{ enquiry_total }}</b><small>{{ pending_total }} pending · {{ accepted_total }} accepted</small></article>
+      <article><span>CLIENT CONTACTS</span><b>{{ contacts_total }}</b><small>Saved WhatsApp contacts</small></article>
+    </section>
+
+    <div class="po-overview-grid">
+      <section class="po-panel po-analytics">
+        <div class="po-panel-head"><div><div class="po-eyebrow">TRAFFIC INSIGHT</div><h2>Recent website activity</h2></div><span>LAST 14 DAYS</span></div>
+        <div class="po-chart">{% for day in daily_views %}<div class="po-chart-col"><div class="po-chart-bar" style="height:{{ [day.views * 12, 100] | min }}%" title="{{ day.views }} views"></div><small>{{ day.day[5:] }}</small></div>{% else %}<p>No recorded website visits yet. Public visits will appear here after deployment.</p>{% endfor %}</div>
+        <div class="po-top-pages"><b>Most viewed pages · 30 days</b>{% for page in top_pages %}<div><code>{{ page.path }}</code><span>{{ page.views }}</span></div>{% else %}<small>No page data yet.</small>{% endfor %}</div>
+      </section>
+      <section class="po-panel po-ops-note"><div class="po-eyebrow">OPERATING STANDARD</div><h2>One clear record per opportunity.</h2><p>Move each project through the pipeline as it is reviewed, proposed, accepted and delivered. Internal notes remain private to this workspace.</p><div class="po-status-key"><span><i class="status-pending"></i> Pending</span><span><i class="status-proposed"></i> Proposed</span><span><i class="status-accepted"></i> Accepted</span><span><i class="status-complete"></i> Completed</span></div><a href="#projects" class="po-inline-link">Review project pipeline ↓</a></section>
+    </div>
+
+    <section class="po-panel po-requests" id="projects">
+      <div class="po-panel-head"><div><div class="po-eyebrow">SALES PIPELINE / PROJECT REGISTER</div><h2>Projects & proposals</h2><p>Records can be updated, progressed or permanently deleted, including those already proposed.</p></div><span>{{ enquiries|length }} MOST RECENT / UP TO 50</span></div>
+      {% if enquiries %}<div class="po-table-wrap"><table><thead><tr><th>Project / client</th><th>Scope & budget</th><th>Contact</th><th>Received</th><th>Pipeline & notes</th><th>Record</th></tr></thead><tbody>
+      {% for item in enquiries %}<tr>
+        <td><b>{{ item.full_name }}</b><small>{{ item.organisation or 'Independent client' }}</small><p>{{ item.project_details or 'No additional brief supplied.' }}</p></td>
+        <td><b class="po-service">{{ item.service }}</b><small>{{ item.package or 'Custom scope' }} · {{ item.budget or 'Budget not stated' }}</small>{% if item.configuration %}<small class="po-config">{{ item.configuration }}</small>{% endif %}<small>Source: {{ item.source_path }}</small></td>
+        <td>{% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% endif %}{% if item.phone %}<small>{{ item.phone }}</small>{% if item.whatsapp_consent %}<a class="po-wa" target="_blank" rel="noopener" href="https://wa.me/{{ item.phone|wa_number }}"><span aria-hidden="true">◉</span> WhatsApp</a>{% endif %}{% endif %}</td>
+        <td class="po-date">{{ item.created_at }}</td>
+        <td><form class="po-status-form" method="post" action="{{ url_for('portals_owner_update_enquiry', enquiry_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><select name="status" aria-label="Project status">{% for status in ['Pending','Contacted','Proposed','Quoted','Accepted','In progress','Completed','Declined','Cancelled'] %}<option value="{{ status }}" {% if item.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select><textarea name="admin_notes" rows="2" placeholder="Internal project note">{{ item.admin_notes }}</textarea><button type="submit">Save record</button></form></td>
+        <td><form method="post" action="{{ url_for('portals_owner_delete_enquiry', enquiry_id=item.id) }}" onsubmit="return confirm('Permanently delete this project and its linked contact record? This cannot be undone.');"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><button class="po-danger" type="submit">Delete</button></form></td>
+      </tr>{% endfor %}</tbody></table></div>{% else %}<div class="po-empty">No project requests yet. New website, portal, app and software requests will appear in this register.</div>{% endif %}
+    </section>
+
+    <section class="po-panel po-contacts" id="contacts">
+      <div class="po-panel-head"><div><div class="po-eyebrow">CLIENT RELATIONSHIPS</div><h2>Client contacts</h2><p>Contacts captured with WhatsApp consent or added directly by the owner.</p></div><span>{{ contacts|length }} SAVED / UP TO 100</span></div>
+      <form class="po-add-contact" method="post" action="{{ url_for('portals_owner_add_contact') }}"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><input name="full_name" required placeholder="Contact name" aria-label="Contact name"><input name="phone" required placeholder="Phone / WhatsApp" aria-label="Phone or WhatsApp"><input name="organisation" placeholder="Organisation" aria-label="Organisation"><input name="email" type="email" placeholder="Email" aria-label="Email"><input name="notes" placeholder="Notes" aria-label="Notes"><button type="submit">Add contact</button></form>
+      {% if contacts %}<div class="po-contact-list">{% for contact in contacts %}<article><div><b>{{ contact.full_name }}</b><small>{{ contact.organisation or 'No organisation' }} · {{ contact.phone }}</small>{% if contact.email %}<small><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></small>{% endif %}{% if contact.notes %}<small>{{ contact.notes }}</small>{% endif %}</div><div class="po-contact-actions"><a class="po-wa" target="_blank" rel="noopener" href="https://wa.me/{{ contact.phone|wa_number }}">◉ Message</a><form method="post" action="{{ url_for('portals_owner_delete_contact', contact_id=contact.id) }}" onsubmit="return confirm('Remove this contact?');"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><button class="po-danger po-danger-small" type="submit">Remove</button></form></div></article>{% endfor %}</div>{% else %}<div class="po-empty">No WhatsApp contacts saved yet.</div>{% endif %}
+    </section>
+
+    <section class="po-panel po-public-settings" id="public-contact">
+      <div class="po-panel-head"><div><div class="po-eyebrow">PUBLIC WEBSITE / CONTACT CHANNELS</div><h2>Contact details & social links</h2><p>Saved details appear on the public website. A WhatsApp contact button is shown automatically once a valid number is saved.</p></div><span>PUBLIC PROFILE</span></div>
+      <form method="post" action="{{ url_for('portals_owner_update_settings') }}" class="po-settings-form">
+        <input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}">
+        <label>Public email<input type="email" name="email" value="{{ public_settings.email }}" placeholder="hello@example.com"></label>
+        <label>WhatsApp number<input name="whatsapp" value="{{ public_settings.whatsapp }}" placeholder="+254 7XX XXX XXX"><small>Include the country code where possible. This controls the public WhatsApp icon and link.</small></label>
+        <label>Instagram URL<input type="url" name="instagram" value="{{ public_settings.instagram }}" placeholder="https://instagram.com/yourbrand"></label>
+        <label>Facebook URL<input type="url" name="facebook" value="{{ public_settings.facebook }}" placeholder="https://facebook.com/yourbrand"></label>
+        <label>LinkedIn URL<input type="url" name="linkedin" value="{{ public_settings.linkedin }}" placeholder="https://linkedin.com/company/yourbrand"></label>
+        <label>YouTube URL<input type="url" name="youtube" value="{{ public_settings.youtube }}" placeholder="https://youtube.com/@yourbrand"></label>
+        <label>TikTok URL<input type="url" name="tiktok" value="{{ public_settings.tiktok }}" placeholder="https://tiktok.com/@yourbrand"></label>
+        <label>X URL<input type="url" name="x" value="{{ public_settings.x }}" placeholder="https://x.com/yourbrand"></label>
+        <div class="po-settings-foot"><small>Only the channels with a saved value are displayed publicly. Use full HTTPS social URLs.</small><button type="submit">Save public details</button></div>
+      </form>
+    </section>
+
+    <section class="po-panel po-backup" id="backup">
+      <div class="po-panel-head"><div><div class="po-eyebrow">DATA MANAGEMENT</div><h2>Business database & recovery</h2><p>This backup contains the Portals business enquiries, analytics, contacts and public contact settings. It is separate from Prime school records.</p></div><span>DATA CONTROL</span></div>
+      <a class="po-primary" href="{{ url_for('portals_owner_backup') }}">Download SQLite backup ↓</a>
+      <form method="post" action="{{ url_for('portals_owner_restore') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ portals_csrf_token() }}"><label>Restore a verified backup<input type="file" name="backup_file" accept=".db,.sqlite,.sqlite3" required></label><button class="po-secondary" type="submit" onclick="return confirm('Restore this Portals business database? A safety copy of the current database will be retained.');">Validate & restore backup</button></form>
+      <small class="po-note">Restore accepts valid Portals business SQLite files. A safety copy of the current database is retained before replacement.</small>
+    </section>
+
+    <div class="po-bottom-note">Analytics uses a one-way visitor hash; raw IP addresses are not stored. This workspace does not verify payments or replace a payment-provider reconciliation dashboard.</div>
+  </main>
+</div>
+<script>
+  document.querySelectorAll('.po-sidebar nav a').forEach(function(link){link.addEventListener('click',function(){document.querySelectorAll('.po-sidebar nav a').forEach(function(item){item.classList.remove('is-active')});link.classList.add('is-active')})});
+</script>
+</body></html>
