@@ -35,13 +35,15 @@
     }
   };
   const planInputs=[...document.querySelectorAll('input[name="pt-plan"]')];
-  const addons=[...document.querySelectorAll('.pt-addons input[type="checkbox"]')];
+  const addons=[...document.querySelectorAll('.pt-addons input[type="checkbox"][data-bundle]')];
   function update(){
     if(!planInputs.length)return;
     const planKey=planInputs.find(x=>x.checked)?.value||'basic';
     const plan=plans[planKey]||plans.basic;
+    const planBundles=bundlesByPlan[planKey]||bundlesByPlan.basic;
+    const activeAddons=addons.filter(input=>Object.prototype.hasOwnProperty.call(planBundles,input.dataset.bundle));
     addons.forEach(input=>{
-      const bundle=(bundlesByPlan[planKey]||bundlesByPlan.basic)[input.dataset.bundle];
+      const bundle=planBundles[input.dataset.bundle];
       const label=input.closest('label');
       if(bundle&&label){
         const title=label.querySelector('.pt-bundle-title');
@@ -50,9 +52,12 @@
         if(detail)detail.textContent=bundle[1];
       }
     });
-    const selectedAddons=addons.filter(x=>x.checked);
-    const removedCount=addons.length-selectedAddons.length;
-    const build=Math.max(plan.min,plan.max-(removedCount*bundleStep));
+    // Five paired upgrades map exactly across each KES 10,000 bracket:
+    // none selected = floor; all five selected = ceiling. Each selection adds KES 2,000.
+    const selectedAddons=activeAddons.filter(x=>x.checked);
+    const maxSteps=Math.floor((plan.max-plan.min)/bundleStep);
+    const includedSteps=Math.min(maxSteps,selectedAddons.length);
+    const build=Math.min(plan.max,plan.min+(includedSteps*bundleStep));
     const deposit=Math.round(build*depositRate), firstYear=build+annual;
     const onetime=document.getElementById('pt-onetime');
     const hosting=document.getElementById('pt-hosting');
@@ -72,11 +77,11 @@
     const capNote=document.getElementById('pt-cap-note');
     const budget=document.getElementById('pt-form-budget');
     if(formPackage)formPackage.value=plan.label.toUpperCase();
-    const removed=addons.filter(x=>!x.checked).map(x=>x.closest('label')?.querySelector('span')?.innerText.replace(/\s+/g,' ').trim()||x.value);
+    const removed=activeAddons.filter(x=>!x.checked).map(x=>x.closest('label')?.querySelector('span')?.innerText.replace(/\s+/g,' ').trim()||x.value);
     if(formConfiguration)formConfiguration.value=`${plan.label} development estimate ${fmt(build)} within the published ${fmt(plan.min)}–${fmt(plan.max)} bracket; each removed paired upgrade reduces the price by ${fmt(bundleStep)}; annual hosting and maintenance guide ${fmt(annual)} shown separately; first-year estimate ${fmt(firstYear)}; included paired scope upgrades: ${selected.length?selected.join('; '):'none beyond core'}; simplified / removed: ${removed.length?removed.join('; '):'none'}`;
     if(formService)formService.value='School website and management portal';
     if(budget)budget.value=`${fmt(plan.min)} – ${fmt(plan.max)}`;
-    if(capNote)capNote.textContent=`${plan.label} development bracket: ${fmt(plan.min)}–${fmt(plan.max)}. Current estimate: ${fmt(build)}. Each removed paired upgrade reduces the price by ${fmt(bundleStep)}. Essential portal functions remain included; annual hosting is separate.`;
+    if(capNote)capNote.textContent=`${plan.label} development bracket: ${fmt(plan.min)}–${fmt(plan.max)}. All ${maxSteps} upgrades selected: ${fmt(plan.max)}. Each unchecked upgrade reduces the estimate by ${fmt(bundleStep)}; none selected: ${fmt(plan.min)}. Essential portal functions remain included; annual hosting is separate.`;
   }
   planInputs.forEach(input=>input.addEventListener('change',update));
   addons.forEach(input=>input.addEventListener('change',update));
