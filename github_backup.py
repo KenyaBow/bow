@@ -59,28 +59,33 @@ def upload_backup(path, logger=None):
              "body": "Automated encrypted-transport backup archive. Keep this release private by keeping the repository private.",
              "draft": False, "prerelease": False})
         release = json.loads(raw.decode("utf-8"))
-    # Replace the previous asset with the latest complete snapshot.
+    # Upload the new complete snapshot first. Only after GitHub confirms the
+    # upload do we remove older snapshots, so a failed upload never deletes
+    # the last known-good recovery point.
     asset_name = os.path.basename(path)
-    for asset in release.get("assets", []):
-        if asset.get("name", "").startswith("prime-institution-full-portal-") and asset.get("name", "").endswith(".zip"):
-            _request(asset["url"], token, "DELETE")
     upload_url = release["upload_url"].split("{", 1)[0]
     url = upload_url + "?" + urllib.parse.urlencode({"name": asset_name})
     with open(path, "rb") as handle:
         _request(url, token, "POST", data=handle.read(), content_type="application/zip")
-    if logger: logger.info("GitHub backup uploaded: %s", asset_name)
+    for asset in release.get("assets", []):
+        if asset.get("name", "").startswith("prime-institution-full-portal-") and asset.get("name", "").endswith(".zip"):
+            _request(asset["url"], token, "DELETE")
+    if logger: logger.info("GitHub backup uploaded successfully: %s", asset_name)
     return True
 
 def download_latest_backup(destination, logger=None):
     cfg = _config()
     if not cfg:
+        if logger: logger.error("GitHub recovery unavailable: GITHUB_BACKUP_TOKEN is missing or repository configuration is invalid.")
         return False
     token, repo, tag = cfg
     release = _release(token, repo, tag)
     if not release:
+        if logger: logger.warning("GitHub recovery: release tag '%s' does not exist yet in %s.", tag, repo)
         return False
     assets = [a for a in release.get("assets", []) if a.get("name", "").startswith("prime-institution-full-portal-") and a.get("name", "").endswith(".zip")]
     if not assets:
+        if logger: logger.warning("GitHub recovery: release '%s' exists in %s but has no full-portal ZIP asset yet.", tag, repo)
         return False
     asset = max(assets, key=lambda a: a.get("created_at", ""))
     headers = {
