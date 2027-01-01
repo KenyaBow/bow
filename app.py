@@ -13,6 +13,7 @@ import uuid
 import threading
 import time
 import traceback
+from github_backup import download_latest_backup, run_backup_loop
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -9585,6 +9586,78 @@ def too_large(error):
             "</section></main></body></html>"), 413
 
 
+def _github_recover_if_empty():
+    """Recover the latest complete release archive only when the school DB is empty."""
+    archive = DATA_DIR / f".github-recovery-{uuid.uuid4().hex}.zip"
+    staging = DATA_DIR / f".github-recovery-{uuid.uuid4().hex}"
+    try:
+        populated = False
+        if DB_PATH.exists():
+            with sqlite3.connect(DB_PATH, timeout=10) as check:
+                tables = [row[0] for row in check.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()]
+                for table in tables:
+                    safe_table = table.replace('"', '""')
+                    if check.execute(f'SELECT 1 FROM "{safe_table}" LIMIT 1').fetchone():
+                        populated = True
+                        break
+        if populated:
+            print("Prime Portal GitHub recovery: skipped; local school database already has users.")
+            return
+        if not download_latest_backup(str(archive), app.logger):
+            print("Prime Portal GitHub recovery: no remote backup found.")
+            return
+        staging.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive, "r") as zf:
+            for info in zf.infolist():
+                target = (staging / info.filename).resolve()
+                if staging.resolve() not in target.parents and target != staging.resolve():
+                    raise ValueError("Unsafe path in GitHub backup archive.")
+                if info.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(info) as src, open(target, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+        restored_db = staging / "school.db"
+        if not _sqlite_integrity_ok(restored_db):
+            raise ValueError("GitHub backup database failed SQLite integrity verification.")
+        with sqlite3.connect(restored_db) as check:
+            required = {"users", "students", "school_settings"}
+            present = {row[0] for row in check.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if not required.issubset(present):
+                raise ValueError("GitHub backup is missing required Prime Portal tables.")
+        # Only restore when the local school DB is empty; preserve all existing local data.
+        for source in staging.rglob("*"):
+            if not source.is_file():
+                continue
+            relative = source.relative_to(staging)
+            target = DATA_DIR / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                target.replace(target.with_name(target.name + ".pre-github-restore"))
+            shutil.copy2(source, target)
+        print("Prime Portal GitHub recovery: restored_from_github")
+    except Exception as exc:
+        app.logger.exception("Prime Portal GitHub recovery failed: %s", exc)
+    finally:
+        try:
+            archive.unlink(missing_ok=True)
+            shutil.rmtree(staging, ignore_errors=True)
+        except Exception:
+            pass
+
+
+# Recover before schema initialization so an empty ephemeral instance can resume
+# the complete school database, business database, secret and uploaded files.
+_github_recovery_archive = None
+_github_recovery_staging = None
+try:
+    _github_recover_if_empty()
+except Exception:
+    app.logger.exception("Prime Portal GitHub recovery startup check failed.")
+
 with app.app_context():
     init_db()
     init_portals_business_db()
@@ -9594,6 +9667,17 @@ try:
     resilience_snapshot(force=False)
 except Exception:
     pass
+
+# Keep GitHub Releases current automatically. The archive builder already includes
+# school.db, the separate Portals business DB, secret.key and uploaded assets.
+if not globals().get("_github_backup_thread_started", False):
+    _github_backup_thread_started = True
+    threading.Thread(
+        target=run_backup_loop,
+        args=(app, _create_full_portal_backup_file),
+        daemon=True,
+        name="prime-github-backup",
+    ).start()
 
 
 if __name__ == "__main__":
